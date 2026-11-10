@@ -1,0 +1,2 @@
+/** Runs before first paint: opt in to hidden-until-revealed, with a safety net. */
+export const revealBootScript = `(function(){try{var d=document.documentElement;if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;if(!('IntersectionObserver' in window))return;d.classList.add('rv-on');setTimeout(function(){if(!d.hasAttribute('data-rv-booted'))d.classList.remove('rv-on')},3000)}catch(e){}})();`;

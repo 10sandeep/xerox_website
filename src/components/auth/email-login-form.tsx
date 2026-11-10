@@ -1,0 +1,80 @@
+"use client";
+
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/input";
+import { authService } from "@/lib/services/auth";
+import { emailLoginSchema, type EmailLoginValues } from "@/lib/validation/schemas";
+
+export function PasswordInput(props: React.ComponentProps<typeof Input>) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Input {...props} type={show ? "text" : "password"} className="pr-11" />
+      <button
+        type="button"
+        onClick={() => setShow((s) => !s)}
+        aria-label={show ? "Hide password" : "Show password"}
+        className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted-foreground hover:text-foreground"
+      >
+        {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </button>
+    </div>
+  );
+}
+
+export function EmailLoginForm({ onMessage }: { onMessage: (m: { variant: "error" | "info"; text: string } | null) => void }) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<EmailLoginValues>({ resolver: zodResolver(emailLoginSchema) });
+
+  return (
+    <form
+      noValidate
+      className="grid gap-4"
+      onSubmit={handleSubmit(async (v) => {
+        onMessage(null);
+        const res = await authService.signInWithEmail(v.email, v.password);
+        if (!res.ok) onMessage({ variant: "error", text: res.error });
+        // TODO(supabase): on success, router.push(redirectTo ?? "/order")
+      })}
+    >
+      <Field label="Email" htmlFor="login-email" error={errors.email?.message}>
+        <Input
+          id="login-email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@college.edu"
+          aria-invalid={!!errors.email}
+          {...register("email")}
+        />
+      </Field>
+      <Field
+        label={
+          <span className="flex w-full items-center justify-between">
+            Password
+            <button
+              type="button"
+              className="cursor-pointer text-[13px] font-medium text-ink hover:underline"
+              onClick={() => onMessage({ variant: "info", text: "Password reset will be available once sign-in is connected (Supabase Auth)." })}
+            >
+              Forgot password?
+            </button>
+          </span>
+        }
+        htmlFor="login-password"
+        error={errors.password?.message}
+      >
+        <PasswordInput id="login-password" autoComplete="current-password" aria-invalid={!!errors.password} {...register("password")} />
+      </Field>
+      <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+        {isSubmitting && <Loader2 className="animate-spin" />} Log in
+      </Button>
+    </form>
+  );
+}
