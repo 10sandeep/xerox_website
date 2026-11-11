@@ -7,11 +7,12 @@ import { ChevronRight, Menu, X } from "lucide-react";
 import { siteConfig } from "@/lib/config/site";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
+import { OrderLink } from "@/components/auth/auth-gate";
 
 /** Primary CTA: pill button with a round arrow badge at the end. */
 function OrderCta({ className, compact = false }: { className?: string; compact?: boolean }) {
   return (
-    <Link
+    <OrderLink
       href="/order"
       className={cn(
         "group inline-flex items-center gap-2.5 rounded-[12px] border-2 border-border bg-main font-heading text-mtext neo-press",
@@ -29,7 +30,7 @@ function OrderCta({ className, compact = false }: { className?: string; compact?
       >
         <ChevronRight className="size-4" strokeWidth={3} />
       </span>
-    </Link>
+    </OrderLink>
   );
 }
 
@@ -63,7 +64,49 @@ export function Navbar() {
     };
   }, [open]);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : !href.includes("#") && pathname.startsWith(href));
+  // On the homepage, highlight whichever section is in view ("" = top / Home).
+  const [section, setSection] = useState("");
+  const lockUntil = useRef(0); // ignore the scroll spy while a clicked link smooth-scrolls
+  useEffect(() => {
+    if (pathname !== "/") return;
+    const ids = siteConfig.nav.map((n) => n.href.split("#")[1]).filter(Boolean) as string[];
+    let frame = 0;
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (Date.now() < lockUntil.current) return;
+        const line = window.innerHeight * 0.35;
+        let current = "";
+        for (const id of ids) {
+          const el = document.getElementById(id);
+          if (el && el.getBoundingClientRect().top <= line) current = id;
+        }
+        setSection(current);
+      });
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [pathname]);
+
+  const isActive = (href: string) => {
+    const [path, hash] = href.split("#");
+    if (hash) return pathname === "/" && section === hash;
+    if (href === "/") return pathname === "/" && section === "";
+    return pathname.startsWith(path);
+  };
+
+  const onNavClick = (href: string) => {
+    const hash = href.split("#")[1];
+    if (pathname !== "/") return;
+    setSection(hash ?? "");
+    lockUntil.current = Date.now() + 1000;
+  };
 
   return (
     <header className={cn("sticky top-0 z-50 px-3 transition-[padding] duration-300 sm:px-4", scrolled ? "pt-2" : "pt-3 sm:pt-4")}>
@@ -78,6 +121,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={() => onNavClick(item.href)}
                 aria-current={isActive(item.href) ? "page" : undefined}
                 className={cn(
                   "rounded-full px-3.5 py-2 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-main/25 hover:text-text",
@@ -123,7 +167,11 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    onNavClick(item.href);
+                    setOpen(false);
+                  }}
+                  aria-current={isActive(item.href) ? "page" : undefined}
                   className={cn(
                     "flex items-center justify-between rounded-[12px] px-3.5 py-3 text-base font-medium hover:bg-main/25",
                     isActive(item.href) && "bg-main/25",

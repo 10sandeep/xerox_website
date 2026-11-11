@@ -1,3 +1,4 @@
+import { OrderLink } from "@/components/auth/auth-gate";
 import Link from "next/link";
 import { ArrowRight, Clock, ReceiptIndianRupee, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ export function Hero() {
         <div className="max-w-xl">
           <p data-reveal="pop" className="inline-flex items-center gap-2 rounded-full border-2 border-primary-soft-border bg-primary-soft px-3 py-1 text-[13px] font-medium text-ink">
             <span className="size-1.5 rounded-full bg-primary" aria-hidden />
-            Your documents. Printed &amp; delivered.
+            Online document printing &amp; delivery
           </p>
           <h1 data-reveal="text" className="mt-6 text-[2.6rem] leading-[1.08] font-extrabold sm:text-5xl lg:text-[3.6rem]">
             <RevealText text="Print anything." className="block" />
@@ -24,9 +25,9 @@ export function Hero() {
           </p>
           <div data-reveal data-reveal-delay="200" className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button size="lg" asChild>
-              <Link href="#quick-order">
+              <OrderLink href="#quick-order">
                 Start Printing <ArrowRight />
-              </Link>
+              </OrderLink>
             </Button>
             <Button size="lg" variant="outline" asChild>
               <Link href="#how-it-works">How It Works</Link>

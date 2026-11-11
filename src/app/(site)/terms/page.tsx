@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { LegalLink, LegalPage, grievanceSection } from "@/components/layout/legal-page";
 import { siteConfig } from "@/lib/config/site";
 
-export const metadata: Metadata = { title: "Terms & Conditions" };
+export const metadata: Metadata = pageMetadata({ title: "Terms & Conditions", description: "The terms for using Printora to upload documents, place print orders and receive deliveries, including payments, cancellations and liability.", path: "/terms" });
 
 const { name, legal } = siteConfig;
 

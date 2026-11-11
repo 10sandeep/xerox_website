@@ -63,6 +63,10 @@ src/
 
 `integrations.ts` reads env vars and holds the flags. No service fakes a successful payment or a live tracking update.
 
+## SEO
+
+Landing pages, blog, sitemap, robots, structured data and Google tools are set up. Indexing is **off until `NEXT_PUBLIC_SITE_URL` is set**. See [docs/SEO.md](docs/SEO.md) for setup, the keyword map and the launch checklist.
+
 ## Placeholder content to replace before launch
 
 - Contact details and social links in `lib/config/site.ts`

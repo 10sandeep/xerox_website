@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { LegalLink, LegalPage, grievanceSection } from "@/components/layout/legal-page";
 import { siteConfig } from "@/lib/config/site";
 
-export const metadata: Metadata = { title: "Refund & Cancellation Policy" };
+export const metadata: Metadata = pageMetadata({ title: "Refund & Cancellation Policy", description: "When you can cancel a Printora print order, how refunds work for printing errors or failed deliveries, and how long refunds take.", path: "/refund-policy" });
 
 const { name, contact } = siteConfig;
 

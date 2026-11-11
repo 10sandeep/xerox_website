@@ -17,7 +17,7 @@ export function Coverage() {
   };
 
   return (
-    <section id="coverage" className="border-t-2 border-border bg-muted py-20 sm:py-24">
+    <section id="coverage" className="rule-t bg-muted py-20 sm:py-24">
       <Container className="grid gap-12 lg:grid-cols-[1fr_1.5fr] lg:gap-16">
         <div>
           <SectionHeading

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { LegalLink, LegalPage, grievanceSection } from "@/components/layout/legal-page";
 import { siteConfig } from "@/lib/config/site";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export const metadata: Metadata = pageMetadata({ title: "Privacy Policy", description: "How Printora collects, uses, stores and deletes your personal data and uploaded documents, and the rights you have over them.", path: "/privacy" });
 
 const { name, legal } = siteConfig;
 

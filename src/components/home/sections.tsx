@@ -1,3 +1,4 @@
+import { OrderLink } from "@/components/auth/auth-gate";
 import Link from "next/link";
 import { ArrowRight, Quote } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { siteConfig } from "@/lib/config/site";
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="border-y-2 border-border bg-muted py-20 sm:py-24">
+    <section id="how-it-works" className="rule-y bg-muted py-20 sm:py-24">
       <Container>
         <SectionHeading
           eyebrow="How it works"
@@ -48,7 +49,7 @@ export function Services() {
           {services.map((s) => (
             <Link
               key={s.title}
-              href="/order"
+              href={s.href}
               data-reveal
               data-tilt
               className="group flex flex-col rounded-base border-2 border-border bg-bw p-6 neo-press"
@@ -73,7 +74,7 @@ export function Services() {
 
 export function WhyUs() {
   return (
-    <section className="border-y-2 border-border bg-muted py-20 sm:py-24">
+    <section className="rule-y bg-muted py-20 sm:py-24">
       <Container className="grid gap-12 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
         <div>
           <SectionHeading
@@ -138,7 +139,7 @@ export function Testimonials() {
 
 export function Faq() {
   return (
-    <section id="faq" className="border-t-2 border-border bg-muted py-20 sm:py-24">
+    <section id="faq" className="rule-t bg-muted py-20 sm:py-24">
       <Container className="grid gap-12 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
         <SectionHeading
           align="left"
@@ -179,9 +180,9 @@ export function CtaBand() {
             <p className="mt-3 text-base font-base text-mtext">Upload now and get it delivered today.</p>
           </div>
           <Button size="lg" variant="outline" asChild>
-            <Link href="/order">
+            <OrderLink href="/order">
               Start Printing <ArrowRight />
-            </Link>
+            </OrderLink>
           </Button>
         </div>
       </Container>

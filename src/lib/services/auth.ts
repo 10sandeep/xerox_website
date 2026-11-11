@@ -16,6 +16,11 @@ const SERVICE = "Sign-in (Supabase Auth)";
 export const authService = {
   isConfigured: integrations.supabase,
 
+  /** TODO(supabase): return true when supabase.auth has a session (keep a cached copy for sync checks). */
+  isSignedIn(): boolean {
+    return false;
+  },
+
   async sendOtp(_phone: string): Promise<ServiceResult<{ expiresInSec: number }>> {
     if (!integrations.supabase) return notConfigured(SERVICE);
     throw new Error("TODO: implement with Supabase");

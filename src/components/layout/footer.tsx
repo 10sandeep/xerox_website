@@ -15,19 +15,27 @@ const socials: FooterSocial[] = [
 // The component's grid is laid out for an intro column plus two link columns.
 const columns: FooterColumn[] = [
   {
-    title: "Print with us",
+    title: "Printing services",
     links: [
-      { label: "Order Prints", href: "/order" },
-      { label: "How It Works", href: "/#how-it-works" },
-      { label: "Services", href: "/#services" },
-      { label: "Pricing", href: "/#pricing" },
-      { label: "Delivery Coverage", href: "/#coverage" },
-      { label: "Track Order", href: "/track" },
+      { label: "Online Document Printing", href: "/online-document-printing" },
+      { label: "PDF Printing", href: "/pdf-printing" },
+      { label: "Colour Printing", href: "/colour-printing" },
+      { label: "Black & White Printing", href: "/black-and-white-printing" },
+      { label: "Assignment Printing", href: "/assignment-printing" },
+      { label: "Project Report Printing", href: "/project-report-printing" },
+      { label: "Photo Printing", href: "/photo-printing" },
+      { label: "Bulk Printing", href: "/bulk-printing" },
+      { label: "Student Printing", href: "/student-printing" },
     ],
   },
   {
     title: "Help & legal",
     links: [
+      { label: "Order Prints", href: "/order" },
+      { label: "Track Order", href: "/track" },
+      { label: "Pricing", href: "/#pricing" },
+      { label: "Delivery Coverage", href: "/#coverage" },
+      { label: "Printing Guides", href: "/blog" },
       { label: "FAQ", href: "/#faq" },
       { label: "Terms & Conditions", href: "/terms" },
       { label: "Privacy Policy", href: "/privacy" },

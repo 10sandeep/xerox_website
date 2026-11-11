@@ -24,18 +24,20 @@ export interface Service {
   title: string;
   description: string;
   from: string;
+  /** Landing page for this service (lib/seo/landing-pages.ts). */
+  href: string;
   icon: LucideIcon;
 }
 
 export const services: Service[] = [
-  { title: "PDF Printing", description: "Crisp prints straight from your PDF, exact to the page.", from: "₹2 / page", icon: FileText },
-  { title: "Colour Printing", description: "Vivid colour for charts, posters and presentations.", from: "₹10 / page", icon: Palette },
-  { title: "Black & White", description: "Sharp, economical prints for notes and handouts.", from: "₹2 / page", icon: Printer },
-  { title: "Photo Printing", description: "Glossy or matte photo prints in 4×6, 5×7 and A4.", from: "₹15 / print", icon: Camera },
-  { title: "Project Reports", description: "Report printing with hard binding, ready to submit.", from: "₹150 binding", icon: BookOpen },
-  { title: "Spiral Binding", description: "Durable spiral binding for manuals and records.", from: "₹40 / copy", icon: Layers },
-  { title: "Bulk Printing", description: "Large volumes for clubs, events and departments.", from: "Custom quote", icon: Files },
-  { title: "Assignment Printing", description: "Last-minute assignments, delivered before class.", from: "₹2 / page", icon: NotebookPen },
+  { title: "PDF Printing", description: "Crisp prints straight from your PDF, exact to the page.", from: "₹2 / page", href: "/pdf-printing", icon: FileText },
+  { title: "Colour Printing", description: "Vivid colour for charts, posters and presentations.", from: "₹10 / page", href: "/colour-printing", icon: Palette },
+  { title: "Black & White", description: "Sharp, economical prints for notes and handouts.", from: "₹2 / page", href: "/black-and-white-printing", icon: Printer },
+  { title: "Photo Printing", description: "Glossy or matte photo prints in 4×6, 5×7 and A4.", from: "₹15 / print", href: "/photo-printing", icon: Camera },
+  { title: "Project Reports", description: "Report printing with hard binding, ready to submit.", from: "₹150 binding", href: "/project-report-printing", icon: BookOpen },
+  { title: "Spiral Binding", description: "Durable spiral binding for manuals and records.", from: "₹40 / copy", href: "/project-report-printing", icon: Layers },
+  { title: "Bulk Printing", description: "Large volumes for clubs, events and departments.", from: "Custom quote", href: "/bulk-printing", icon: Files },
+  { title: "Assignment Printing", description: "Last-minute assignments, delivered before class.", from: "₹2 / page", href: "/assignment-printing", icon: NotebookPen },
 ];
 
 export interface Step {

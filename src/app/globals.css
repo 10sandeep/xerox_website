@@ -142,6 +142,24 @@
   }
 }
 
+/* Centred divider at a section's top/bottom edge that fades out towards both
+   sides, instead of a full-width border.
+   Usage: class="rule-t" / "rule-b" / "rule-y" on the section. */
+@utility rule-t {
+  position: relative;
+  &::before { content: ""; position: absolute; top: -1px; inset-inline: 0; margin-inline: auto; width: min(60rem, 100% - 2rem); height: 2px; background: linear-gradient(90deg, transparent, var(--border) 30%, var(--border) 70%, transparent); }
+}
+@utility rule-b {
+  position: relative;
+  &::after { content: ""; position: absolute; bottom: -1px; inset-inline: 0; margin-inline: auto; width: min(60rem, 100% - 2rem); height: 2px; background: linear-gradient(90deg, transparent, var(--border) 30%, var(--border) 70%, transparent); }
+}
+@utility rule-y {
+  position: relative;
+  &::before, &::after { content: ""; position: absolute; inset-inline: 0; margin-inline: auto; width: min(60rem, 100% - 2rem); height: 2px; background: linear-gradient(90deg, transparent, var(--border) 30%, var(--border) 70%, transparent); }
+  &::before { top: -1px; }
+  &::after { bottom: -1px; }
+}
+
 @layer base {
   * {
     @apply border-border;
@@ -223,6 +241,31 @@
   transition: translate 1.1s cubic-bezier(0.16, 0.84, 0.2, 1) calc(var(--reveal-d, 0ms) + var(--i, 0) * 55ms);
 }
 .rv-on [data-reveal="text"][data-revealed] .rv-wi { translate: 0 0; }
+
+/* Log in <-> Sign up switch (app/(auth)/template.tsx): the card swings in from
+   the side with a slight tilt, then its fields rise in one after another. */
+@keyframes auth-swap-right {
+  from { opacity: 0; translate: 48px 0; rotate: 2deg; }
+  to { opacity: 1; translate: none; rotate: none; }
+}
+@keyframes auth-swap-left {
+  from { opacity: 0; translate: -48px 0; rotate: -2deg; }
+  to { opacity: 1; translate: none; rotate: none; }
+}
+@keyframes auth-field-rise {
+  from { opacity: 0; translate: 0 14px; }
+  to { opacity: 1; translate: none; }
+}
+.auth-swap-right { animation: auth-swap-right 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.auth-swap-left { animation: auth-swap-left 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+:is(.auth-swap-right, .auth-swap-left) > * > * {
+  animation: auth-field-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+:is(.auth-swap-right, .auth-swap-left) > * > :nth-child(2) { animation-delay: 60ms; }
+:is(.auth-swap-right, .auth-swap-left) > * > :nth-child(3) { animation-delay: 120ms; }
+:is(.auth-swap-right, .auth-swap-left) > * > :nth-child(4) { animation-delay: 180ms; }
+:is(.auth-swap-right, .auth-swap-left) > * > :nth-child(5) { animation-delay: 240ms; }
+:is(.auth-swap-right, .auth-swap-left) > * > :nth-child(n + 6) { animation-delay: 300ms; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

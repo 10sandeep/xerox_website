@@ -21,6 +21,7 @@ import { StepPayment } from "./step-payment";
 import { StepReview } from "./step-review";
 import { StepUpload } from "./step-upload";
 import { Stepper } from "./stepper";
+import { trackOrderPlaced } from "@/lib/analytics";
 
 export function OrderFlow() {
   const order = useOrder();
@@ -125,6 +126,7 @@ export function OrderFlow() {
         return;
       }
       order.setPlacedOrder(res.data);
+      trackOrderPlaced(res.data);
       goTo("confirmed");
     } catch (e) {
       setPayError(e instanceof Error ? e.message : "Something went wrong placing your order.");
