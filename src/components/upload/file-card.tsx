@@ -52,6 +52,7 @@ export function FileCard({
   children?: React.ReactNode;
 }) {
   const replaceRef = useRef<HTMLInputElement>(null);
+  const replaceId = useId();
   const pagesId = useId();
   const meta = kindMeta[file.kind];
 
@@ -108,15 +109,10 @@ export function FileCard({
         </div>
 
         <div className="flex shrink-0 items-center">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={`Replace ${file.name}`}
-            title="Replace file"
-            onClick={() => replaceRef.current?.click()}
-          >
-            <RefreshCw className="text-muted-foreground" />
+          <Button asChild variant="ghost" size="icon" className="cursor-pointer">
+            <label htmlFor={replaceId} aria-label={`Replace ${file.name}`} title="Replace file">
+              <RefreshCw className="text-muted-foreground" />
+            </label>
           </Button>
           <Button
             type="button"
@@ -131,6 +127,7 @@ export function FileCard({
           </Button>
           <input
             ref={replaceRef}
+            id={replaceId}
             type="file"
             accept={ACCEPT_ATTR}
             className="sr-only"

@@ -26,8 +26,10 @@ const EXT_KIND: Record<string, FileKind> = {
   png: "image",
 };
 
-export const ACCEPT_ATTR = ".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png";
-export const ACCEPT_IMAGES_ATTR = ".jpg,.jpeg,.png";
+// MIME types *and* extensions: mobile pickers (Android especially) filter by MIME
+// type and grey out files when only extensions are given.
+export const ACCEPT_IMAGES_ATTR = "image/jpeg,image/png,.jpg,.jpeg,.png";
+export const ACCEPT_ATTR = [...Object.keys(MIME_KIND), ...Object.keys(EXT_KIND).map((e) => `.${e}`)].join(",");
 
 export function detectKind(file: File): FileKind | null {
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";

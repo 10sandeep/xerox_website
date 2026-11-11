@@ -79,17 +79,19 @@ export function FileDropzone({
           {imagesOnly ? `JPG or PNG · up to ${imgMb} MB each` : `PDF, DOCX, PPT, JPG, PNG · up to ${docMb} MB (photos ${imgMb} MB)`}
         </p>
       </div>
-      <Button type="button" variant="outline" size={compact ? "sm" : "default"} onClick={() => inputRef.current?.click()}>
-        Browse files
+      {/* A real <label> opens the picker natively. Scripted input.click() is
+          unreliable on mobile Safari and some Android browsers. */}
+      <Button asChild variant="outline" size={compact ? "sm" : "default"} className="cursor-pointer">
+        <label htmlFor={inputId}>
+          Browse files<span className="sr-only">: choose files to upload</span>
+        </label>
       </Button>
-      <label htmlFor={inputId} className="sr-only">
-        Choose files to upload
-      </label>
       <input
         id={inputId}
         ref={inputRef}
         type="file"
         className="sr-only"
+        tabIndex={-1}
         multiple={multiple}
         accept={imagesOnly ? ACCEPT_IMAGES_ATTR : ACCEPT_ATTR}
         onChange={(e) => {
