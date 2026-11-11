@@ -15,9 +15,9 @@ export function HowItWorks() {
           title="From upload to doorstep in four steps"
           description="No queues at the xerox shop. No pen drives. Just upload and relax."
         />
-        <ol className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="tilt-grid mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => (
-            <li key={s.title} data-reveal className="relative rounded-base border-2 border-border bg-bw p-6 shadow-shadow">
+            <li key={s.title} data-reveal data-tilt className="relative rounded-base border-2 border-border bg-bw p-6 shadow-shadow">
               <div className="flex items-center justify-between">
                 <span className="grid size-11 place-items-center rounded-xl border-2 border-primary-soft-border bg-primary-soft text-ink">
                   <s.icon className="size-5" strokeWidth={1.75} aria-hidden />
@@ -44,12 +44,13 @@ export function Services() {
           title="Everything you print on campus"
           description="From a single page to a hard-bound project report."
         />
-        <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="tilt-grid mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {services.map((s) => (
             <Link
               key={s.title}
               href="/order"
               data-reveal
+              data-tilt
               className="group flex flex-col rounded-base border-2 border-border bg-bw p-6 neo-press"
             >
               <s.icon className="size-6 text-ink" strokeWidth={1.75} aria-hidden />
@@ -113,9 +114,9 @@ export function Testimonials() {
         <p className="mt-4 text-center">
           <Badge variant="warning">Placeholder content: replace with real student reviews before launch</Badge>
         </p>
-        <div className="mt-12 grid gap-4 md:grid-cols-3">
+        <div className="tilt-grid mt-12 grid gap-5 md:grid-cols-3">
           {testimonials.map((t, i) => (
-            <figure key={i} data-reveal className="flex flex-col rounded-base border-2 border-border bg-bw p-6 shadow-shadow">
+            <figure key={i} data-reveal data-tilt className="flex flex-col rounded-base border-2 border-border bg-bw p-6 shadow-shadow">
               <Quote className="size-5 text-ink" aria-hidden />
               <blockquote className="mt-4 flex-1 text-[15px] leading-relaxed text-foreground">“{t.quote}”</blockquote>
               <figcaption className="mt-6 flex items-center gap-3 border-t-2 border-border pt-5">
@@ -154,9 +155,9 @@ export function Faq() {
           }
         />
         <div>
-          <Accordion type="single" collapsible className="grid gap-4">
+          <Accordion type="single" collapsible className="tilt-grid tilt-soft grid gap-4">
             {faqs.map((f, i) => (
-              <AccordionItem key={f.q} value={`q${i}`} data-reveal>
+              <AccordionItem key={f.q} value={`q${i}`} data-reveal data-tilt>
                 <AccordionTrigger>{f.q}</AccordionTrigger>
                 <AccordionContent>{f.a}</AccordionContent>
               </AccordionItem>

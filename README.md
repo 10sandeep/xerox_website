@@ -67,5 +67,5 @@ src/
 
 - Contact details and social links in `lib/config/site.ts`
 - Testimonials in `lib/data/content.ts` (marked on the page)
-- Rate card in `lib/pricing.ts` and zones in `lib/data/coverage.ts` (Bengaluru sample data)
+- Rate card in `lib/pricing.ts` and zones in `lib/data/coverage.ts` (Odisha sample data)
 - Legal page text (marked as templates)

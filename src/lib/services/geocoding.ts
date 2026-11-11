@@ -7,7 +7,7 @@
  * Places Autocomplete (New) + Geocoding APIs and swap the Leaflet map for
  * @vis.gl/react-google-maps in components/map/location-map.tsx.
  */
-import { samplePlaces, type SamplePlace } from "@/lib/data/coverage";
+import { REGION, samplePlaces, type SamplePlace } from "@/lib/data/coverage";
 
 export interface PlaceResult {
   id: string;
@@ -18,8 +18,8 @@ export interface PlaceResult {
   type?: SamplePlace["type"];
 }
 
-// Rough bounding box around Bengaluru: left, top, right, bottom
-const VIEWBOX = "77.40,13.15,77.85,12.80";
+// Search is limited to the launch region (left, top, right, bottom)
+const VIEWBOX = REGION.viewbox;
 
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {
   const q = query.trim().toLowerCase();

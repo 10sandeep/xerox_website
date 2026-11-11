@@ -2,18 +2,42 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { ArrowRight, Menu, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Container } from "@/components/ui/misc";
+import { useEffect, useRef, useState } from "react";
+import { ChevronRight, Menu, X } from "lucide-react";
 import { siteConfig } from "@/lib/config/site";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
+
+/** Primary CTA: pill button with a round arrow badge at the end. */
+function OrderCta({ className, compact = false }: { className?: string; compact?: boolean }) {
+  return (
+    <Link
+      href="/order"
+      className={cn(
+        "group inline-flex items-center gap-2.5 rounded-[12px] border-2 border-border bg-main font-heading text-mtext neo-press",
+        compact ? "h-10 pr-1 pl-3 text-sm" : "h-11 pr-1.5 pl-4 text-[15px]",
+        className,
+      )}
+    >
+      {compact ? "Order" : "Order Prints"}
+      <span
+        className={cn(
+          "grid place-items-center rounded-full border-2 border-border bg-bw transition-transform duration-200 group-hover:translate-x-0.5",
+          compact ? "size-7" : "size-7.5",
+        )}
+        aria-hidden
+      >
+        <ChevronRight className="size-4" strokeWidth={3} />
+      </span>
+    </Link>
+  );
+}
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const pathname = usePathname();
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setOpen(false), [pathname]);
 
@@ -24,100 +48,109 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Close the mobile menu on outside click or Escape.
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!barRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = "";
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
     };
   }, [open]);
 
   const isActive = (href: string) => (href === "/" ? pathname === "/" : !href.includes("#") && pathname.startsWith(href));
 
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-50 border-b-2 bg-bw",
-        scrolled || open ? "border-border" : "border-transparent",
-      )}
-    >
-      <Container className="flex h-16 items-center justify-between gap-6">
-        <Logo />
+    <header className={cn("sticky top-0 z-50 px-3 transition-[padding] duration-300 sm:px-4", scrolled ? "pt-2" : "pt-3 sm:pt-4")}>
+      <div ref={barRef} className="relative mx-auto max-w-6xl">
+        {/* Floating bar */}
+        <div className="grid h-16 grid-cols-[1fr_auto] items-center gap-4 rounded-[18px] border-2 border-border bg-bw/85 px-3 shadow-shadow backdrop-blur-md supports-[backdrop-filter]:bg-bw/75 sm:px-4 lg:grid-cols-[1fr_auto_1fr]">
+          <Logo />
 
-        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          {siteConfig.nav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
-                isActive(item.href) && "text-foreground",
-              )}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="hidden items-center gap-2 lg:flex">
-          <Button variant="ghost" asChild>
-            <Link href="/login">Log in</Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/signup">Sign up</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/order">
-              Order Prints <ArrowRight />
-            </Link>
-          </Button>
-        </div>
-
-        <div className="flex items-center gap-2 lg:hidden">
-          <Button size="sm" asChild>
-            <Link href="/order">Order Prints</Link>
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={open ? "Close menu" : "Open menu"}
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? <X className="size-5!" /> : <Menu className="size-5!" />}
-          </Button>
-        </div>
-      </Container>
-
-      {open && (
-        <div id="mobile-nav" className="fixed inset-x-0 top-16 bottom-0 z-40 overflow-y-auto bg-bw lg:hidden">
-          <Container className="flex flex-col gap-1 py-4">
+          {/* Centered links */}
+          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
             {siteConfig.nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={() => setOpen(false)}
-                className="rounded-lg px-3 py-3 text-base font-medium text-foreground hover:bg-muted"
+                aria-current={isActive(item.href) ? "page" : undefined}
+                className={cn(
+                  "rounded-full px-3.5 py-2 text-[15px] font-medium text-muted-foreground transition-colors hover:bg-main/25 hover:text-text",
+                  isActive(item.href) && "bg-main/25 text-text",
+                )}
               >
                 {item.label}
               </Link>
             ))}
-            <div className="mt-4 grid grid-cols-2 gap-3 border-t-2 border-border pt-6">
-              <Button variant="outline" size="lg" asChild>
-                <Link href="/login">Log in</Link>
-              </Button>
-              <Button variant="outline" size="lg" asChild>
-                <Link href="/signup">Sign up</Link>
-              </Button>
-              <Button size="lg" className="col-span-2" asChild>
-                <Link href="/order">
-                  Order Prints <ArrowRight />
-                </Link>
-              </Button>
-            </div>
-          </Container>
+          </nav>
+
+          {/* Right side */}
+          <div className="flex items-center justify-end gap-2 sm:gap-3">
+            <Link
+              href="/login"
+              className="hidden rounded-full px-3 py-2 text-[15px] font-medium text-muted-foreground transition-colors hover:text-text lg:inline-flex"
+            >
+              Log in
+            </Link>
+            <OrderCta className="hidden sm:inline-flex" />
+            <OrderCta compact className="sm:hidden" />
+            <button
+              type="button"
+              aria-label={open ? "Close menu" : "Open menu"}
+              aria-expanded={open}
+              aria-controls="mobile-nav"
+              onClick={() => setOpen((v) => !v)}
+              className="grid size-10 cursor-pointer place-items-center rounded-[12px] border-2 border-border bg-bw lg:hidden"
+            >
+              {open ? <X className="size-5" /> : <Menu className="size-5" />}
+            </button>
+          </div>
         </div>
-      )}
+
+        {/* Mobile dropdown card */}
+        {open && (
+          <div
+            id="mobile-nav"
+            className="absolute inset-x-0 top-[calc(100%+10px)] rounded-[18px] border-2 border-border bg-bw p-3 shadow-shadow lg:hidden"
+          >
+            <nav aria-label="Mobile" className="grid gap-1">
+              {siteConfig.nav.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    "flex items-center justify-between rounded-[12px] px-3.5 py-3 text-base font-medium hover:bg-main/25",
+                    isActive(item.href) && "bg-main/25",
+                  )}
+                >
+                  {item.label}
+                  <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+                </Link>
+              ))}
+            </nav>
+            <div className="mt-3 grid grid-cols-2 gap-2 border-t-2 border-border pt-3">
+              <Link
+                href="/login"
+                className="grid h-11 place-items-center rounded-[12px] border-2 border-border bg-bw text-sm font-heading neo-press"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="grid h-11 place-items-center rounded-[12px] border-2 border-border bg-primary-soft text-sm font-heading neo-press"
+              >
+                Sign up
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
     </header>
   );
 }

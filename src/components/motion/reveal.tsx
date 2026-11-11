@@ -37,9 +37,15 @@ export function ScrollReveal() {
           .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
         entering.forEach((el, i) => {
           const extra = Number(el.dataset.revealDelay) || 0;
-          el.style.setProperty("--reveal-d", `${Math.min(i * STEP_MS, MAX_STAGGER_MS) + extra}ms`);
+          const delay = Math.min(i * STEP_MS, MAX_STAGGER_MS) + extra;
+          el.style.setProperty("--reveal-d", `${delay}ms`);
           el.setAttribute("data-revealed", "");
           io.unobserve(el);
+          // Once the entrance has played, drop the delays so hover reacts instantly.
+          window.setTimeout(() => {
+            el.style.setProperty("--reveal-d", "0ms");
+            el.style.setProperty("--tilt-extra", "0ms");
+          }, delay + 1500);
         });
       },
       { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },

@@ -54,6 +54,12 @@ export function LocationPicker({
   const boxRef = useRef<HTMLDivElement>(null);
   const service = getServiceability(value);
 
+  // Reflect places chosen from outside (e.g. the city buttons) in the search box.
+  // Map taps label the place "Pinned location"; keep the user's typed text then.
+  useEffect(() => {
+    if (value?.label && value.label !== "Pinned location") setQuery(value.label);
+  }, [value?.label]);
+
   useEffect(() => {
     const q = query.trim();
     if (q.length < 2 || q === value?.label) {

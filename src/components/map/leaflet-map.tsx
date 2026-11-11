@@ -10,7 +10,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect } from "react";
 import { Circle, CircleMarker, MapContainer, Marker, TileLayer, Tooltip, useMap, useMapEvents } from "react-leaflet";
-import { CITY, partnerHubs, type LatLng } from "@/lib/data/coverage";
+import { hubBounds, partnerHubs, type LatLng } from "@/lib/data/coverage";
 
 export interface MapProps {
   value: LatLng | null;
@@ -46,8 +46,8 @@ function FlyTo({ value }: { value: LatLng | null }) {
 export default function LeafletMap({ value, onPick, showZones = true, className }: MapProps) {
   return (
     <MapContainer
-      center={[CITY.center.lat, CITY.center.lng]}
-      zoom={CITY.zoom}
+      bounds={hubBounds()}
+      boundsOptions={{ padding: [16, 16] }}
       scrollWheelZoom={false}
       className={className}
       style={{ height: "100%", width: "100%" }}

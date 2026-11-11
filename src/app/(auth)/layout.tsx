@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Logo } from "@/components/layout/logo";
 import { RevealText } from "@/components/motion/reveal-text";
 
@@ -15,7 +15,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="flex flex-col px-4 py-6 sm:px-8">
         <div className="flex items-center justify-between">
           <Logo />
-          <Link href="/" className="text-sm font-medium text-muted-foreground hover:text-foreground">
+          <Link
+            href="/"
+            className="group inline-flex items-center gap-2 rounded-base border-2 border-border bg-bw py-1.5 pr-3.5 pl-2 text-sm font-heading text-text neo-press"
+          >
+            <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" aria-hidden />
             Back to site
           </Link>
         </div>

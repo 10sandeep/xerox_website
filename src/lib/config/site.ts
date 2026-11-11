@@ -8,7 +8,7 @@ export const siteConfig = {
     // TODO: replace with real business contact details before launch
     email: "support@example.com",
     phone: "+91 00000 00000",
-    address: "Placeholder address, Bengaluru, Karnataka",
+    address: "Placeholder address, Bhubaneswar, Odisha",
     hours: "Mon–Sat, 8:00 AM – 10:00 PM",
   },
   /** Used by the legal pages. TODO: replace every placeholder before launch. */
@@ -16,8 +16,8 @@ export const siteConfig = {
     entityName: "[Registered Company Name] Private Limited",
     cin: "[CIN]",
     gstin: "[GSTIN]",
-    registeredAddress: "[Registered office address], Bengaluru, Karnataka, India",
-    jurisdiction: "Bengaluru, Karnataka",
+    registeredAddress: "[Registered office address], Bhubaneswar, Odisha, India",
+    jurisdiction: "Bhubaneswar, Odisha",
     lastUpdated: "10 November 2026",
     grievanceOfficer: {
       name: "[Grievance Officer Name]",

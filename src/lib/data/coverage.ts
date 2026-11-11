@@ -1,5 +1,5 @@
 /**
- * SAMPLE coverage data for the launch city.
+ * SAMPLE coverage data for the launch region (Odisha).
  * TODO(backend): replace with `printing_partners` + `service_zones` tables in Supabase.
  */
 
@@ -11,6 +11,9 @@ export interface LatLng {
 export interface PartnerHub extends LatLng {
   id: string;
   name: string;
+  /** City the hub serves, e.g. "Bhubaneswar". */
+  city: string;
+  /** Neighbourhood within the city, e.g. "Patia". */
   area: string;
   radiusKm: number;
 }
@@ -22,26 +25,54 @@ export interface SamplePlace extends LatLng {
   type: "college" | "hostel" | "home" | "other";
 }
 
-export const CITY = { name: "Bengaluru", center: { lat: 12.9600, lng: 77.6100 }, zoom: 11 } as const;
+/** Launch region. The map opens framed on all hubs (see `hubBounds`). */
+export const REGION = {
+  name: "Odisha",
+  center: { lat: 20.95, lng: 84.9 },
+  zoom: 7,
+  /** Nominatim search box: left, top, right, bottom */
+  viewbox: "81.38,22.57,87.53,17.78",
+} as const;
 
 export const partnerHubs: PartnerHub[] = [
-  { id: "hub-kor", name: "Partner hub · Koramangala", area: "Koramangala", lat: 12.9352, lng: 77.6245, radiusKm: 8 },
-  { id: "hub-jay", name: "Partner hub · Jayanagar", area: "Jayanagar", lat: 12.925, lng: 77.5938, radiusKm: 8 },
-  { id: "hub-mal", name: "Partner hub · Malleshwaram", area: "Malleshwaram", lat: 13.0035, lng: 77.571, radiusKm: 8 },
-  { id: "hub-wf", name: "Partner hub · Whitefield", area: "Whitefield", lat: 12.9698, lng: 77.75, radiusKm: 8 },
+  { id: "hub-bbsr-patia", name: "Partner hub · Bhubaneswar (Patia)", city: "Bhubaneswar", area: "Patia", lat: 20.348, lng: 85.82, radiusKm: 8 },
+  { id: "hub-bbsr-sahid", name: "Partner hub · Bhubaneswar (Saheed Nagar)", city: "Bhubaneswar", area: "Saheed Nagar", lat: 20.29, lng: 85.845, radiusKm: 8 },
+  { id: "hub-bbsr-khandagiri", name: "Partner hub · Bhubaneswar (Khandagiri)", city: "Bhubaneswar", area: "Khandagiri", lat: 20.26, lng: 85.785, radiusKm: 8 },
+  { id: "hub-ctc", name: "Partner hub · Cuttack", city: "Cuttack", area: "Buxi Bazaar", lat: 20.4625, lng: 85.883, radiusKm: 8 },
+  { id: "hub-rkl", name: "Partner hub · Rourkela", city: "Rourkela", area: "Civil Township", lat: 22.235, lng: 84.865, radiusKm: 8 },
+  { id: "hub-bam", name: "Partner hub · Berhampur", city: "Berhampur", area: "Gandhi Nagar", lat: 19.315, lng: 84.794, radiusKm: 8 },
+  { id: "hub-sbp", name: "Partner hub · Sambalpur", city: "Sambalpur", area: "Sambalpur–Burla", lat: 21.48, lng: 83.93, radiusKm: 8 },
 ];
 
+/** Cities served, with hub counts, for the coverage list. */
+export const coveredCities = Array.from(
+  partnerHubs.reduce((m, h) => m.set(h.city, [...(m.get(h.city) ?? []), h.area]), new Map<string, string[]>()),
+  ([city, areas]) => ({ city, areas }),
+);
+
+/** South-west / north-east corners that frame every hub zone. */
+export function hubBounds(padDeg = 0.12): [[number, number], [number, number]] {
+  const lats = partnerHubs.map((h) => h.lat);
+  const lngs = partnerHubs.map((h) => h.lng);
+  return [
+    [Math.min(...lats) - padDeg, Math.min(...lngs) - padDeg],
+    [Math.max(...lats) + padDeg, Math.max(...lngs) + padDeg],
+  ];
+}
+
 export const samplePlaces: SamplePlace[] = [
-  { id: "p1", label: "Koramangala 5th Block", detail: "Near campus food street", type: "other", lat: 12.9345, lng: 77.6186 },
-  { id: "p2", label: "HSR Layout Sector 2", detail: "Student PG cluster", type: "hostel", lat: 12.9116, lng: 77.6446 },
-  { id: "p3", label: "BTM Layout 2nd Stage", detail: "Hostels & PGs", type: "hostel", lat: 12.9166, lng: 77.6101 },
-  { id: "p4", label: "Jayanagar 4th Block", detail: "Residential", type: "home", lat: 12.9299, lng: 77.5838 },
-  { id: "p5", label: "Basavanagudi", detail: "College area", type: "college", lat: 12.9416, lng: 77.5750 },
-  { id: "p6", label: "Malleshwaram 8th Cross", detail: "College area", type: "college", lat: 13.0031, lng: 77.5643 },
-  { id: "p7", label: "Indiranagar 100 Feet Road", detail: "Residential", type: "home", lat: 12.9719, lng: 77.6412 },
-  { id: "p8", label: "Whitefield ITPL Main Road", detail: "Tech park & colleges", type: "college", lat: 12.9857, lng: 77.7374 },
-  { id: "p9", label: "Electronic City Phase 1", detail: "Outside current zones", type: "college", lat: 12.8452, lng: 77.6602 },
-  { id: "p10", label: "Yelahanka New Town", detail: "Outside current zones", type: "college", lat: 13.1007, lng: 77.5963 },
+  { id: "p1", label: "Patia, Bhubaneswar", detail: "College & hostel area", type: "college", lat: 20.353, lng: 85.819 },
+  { id: "p2", label: "Chandrasekharpur, Bhubaneswar", detail: "Hostels & PGs", type: "hostel", lat: 20.325, lng: 85.816 },
+  { id: "p3", label: "Saheed Nagar, Bhubaneswar", detail: "Residential & coaching hub", type: "home", lat: 20.29, lng: 85.845 },
+  { id: "p4", label: "Jaydev Vihar, Bhubaneswar", detail: "Residential", type: "home", lat: 20.298, lng: 85.818 },
+  { id: "p5", label: "Khandagiri, Bhubaneswar", detail: "College area", type: "college", lat: 20.256, lng: 85.78 },
+  { id: "p6", label: "Buxi Bazaar, Cuttack", detail: "City centre", type: "other", lat: 20.468, lng: 85.89 },
+  { id: "p7", label: "CDA Sector 9, Cuttack", detail: "Residential", type: "home", lat: 20.493, lng: 85.849 },
+  { id: "p8", label: "Sector 2, Rourkela", detail: "College & residential", type: "college", lat: 22.25, lng: 84.88 },
+  { id: "p9", label: "Gandhi Nagar, Berhampur", detail: "College area", type: "college", lat: 19.315, lng: 84.794 },
+  { id: "p10", label: "Burla, Sambalpur", detail: "University & hostels", type: "hostel", lat: 21.497, lng: 83.873 },
+  { id: "p11", label: "Grand Road, Puri", detail: "Outside current zones", type: "other", lat: 19.81, lng: 85.828 },
+  { id: "p12", label: "Balasore town", detail: "Outside current zones", type: "other", lat: 21.494, lng: 86.933 },
 ];
 
 export function haversineKm(a: LatLng, b: LatLng): number {

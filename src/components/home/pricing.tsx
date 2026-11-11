@@ -47,9 +47,9 @@ export function Pricing() {
           description="Pay per page. No subscriptions, no hidden charges. See your price before you order."
         />
 
-        <div className="mt-14 grid gap-4 md:grid-cols-3">
+        <div className="tilt-grid mt-14 grid gap-5 md:grid-cols-3">
           {pricingHighlights.map((p) => (
-            <div key={p.label} data-reveal className="rounded-base border-2 border-border bg-bw shadow-shadow p-6">
+            <div key={p.label} data-reveal data-tilt className="rounded-base border-2 border-border bg-bw shadow-shadow p-6">
               <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                 <p.icon className="size-4 text-ink" aria-hidden /> {p.label}
               </div>
