@@ -7,6 +7,7 @@ import { NumberStepper } from "@/components/ui/number-stepper";
 import { Container, SectionHeading } from "@/components/ui/misc";
 import { Label } from "@/components/ui/input";
 import { PriceSummary } from "@/components/print/price-summary";
+import { QuickOrder } from "./quick-order";
 import { pricingHighlights } from "@/lib/data/content";
 import { estimateDelivery, estimateOptions, rateCard } from "@/lib/pricing";
 import { formatINR } from "@/lib/utils";
@@ -20,7 +21,8 @@ export function Pricing() {
   const [pages, setPages] = useState(20);
   const [copies, setCopies] = useState(1);
   const [sides, setSides] = useState<Sides>("single");
-  const [km, setKm] = useState(3);
+  // Distance slider is hidden for now, so the estimate uses a typical 3 km.
+  const [km] = useState(3);
 
   const line =
     kind === "photo"
@@ -61,6 +63,8 @@ export function Pricing() {
             </div>
           ))}
         </div>
+
+        <QuickOrder />
 
         <div data-reveal className="mt-6 grid overflow-hidden rounded-base border-2 border-border bg-bw shadow-shadow lg:grid-cols-[1fr_360px]">
           <div className="grid gap-6 p-6 sm:p-8">
@@ -110,6 +114,8 @@ export function Pricing() {
                 />
               </div>
             )}
+            {/* Delivery distance slider: hidden for now. Uncomment to bring it back
+                (and restore `setKm` in the useState above).
             <div className="grid gap-3">
               <div className="flex items-baseline justify-between">
                 <Label htmlFor={`${uid}-km`}>Delivery distance</Label>
@@ -130,6 +136,7 @@ export function Pricing() {
                 {formatINR(rateCard.delivery.perKm)}/km. Up to {rateCard.delivery.maxKm} km from a partner.
               </p>
             </div>
+            */}
           </div>
           <aside className="flex flex-col gap-4 border-t-2 border-border bg-muted p-6 sm:p-8 lg:border-t-0 lg:border-l-2">
             <h3 className="font-sans text-sm font-semibold">Your estimate</h3>
@@ -137,7 +144,7 @@ export function Pricing() {
               note={false}
               lines={[
                 { label: "Printing", value: line.total },
-                { label: "Delivery", value: delivery.fee, detail: `${km} km` },
+                { label: "Delivery", value: delivery.fee /* , detail: `${km} km` */ },
                 { label: "Platform fee", value: rateCard.platformFee },
               ]}
               total={total}

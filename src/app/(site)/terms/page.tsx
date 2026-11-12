@@ -29,7 +29,7 @@ export default function TermsPage() {
             {
               list: [
                 "You must be at least 18 years old, or use the service with the consent and supervision of a parent or legal guardian.",
-                "You may place orders as a guest or with an account. If you create an account, keep your login and OTPs confidential. You are responsible for activity under your account.",
+                "You may place orders as a guest or with an account. If you create an account, keep your email and password confidential. You are responsible for activity under your account.",
                 "Information you provide (name, mobile number, address) must be accurate so we can deliver your order.",
                 "We may suspend or close accounts that breach these Terms or are used fraudulently.",
               ],

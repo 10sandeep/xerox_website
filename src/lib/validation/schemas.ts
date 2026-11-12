@@ -6,14 +6,6 @@ export const indianMobile = z
   .transform((v) => v.replace(/[\s-]/g, "").replace(/^\+?91/, ""))
   .pipe(z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit mobile number"));
 
-export const phoneLoginSchema = z.object({ phone: indianMobile });
-export type PhoneLoginValues = z.input<typeof phoneLoginSchema>;
-
-export const otpSchema = z.object({
-  otp: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
-});
-export type OtpValues = z.infer<typeof otpSchema>;
-
 export const emailLoginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address"),
   password: z.string().min(8, "Password must be at least 8 characters"),

@@ -40,7 +40,7 @@ export default function PrivacyPage() {
             {
               list: [
                 "to print and deliver your orders, and to show you price estimates;",
-                "to verify your identity with OTPs and keep your account secure;",
+                "to verify your identity and keep your account secure;",
                 "to send order updates by SMS, email or push notification;",
                 "to process payments and refunds and prevent fraud;",
                 "to provide customer support and resolve complaints;",

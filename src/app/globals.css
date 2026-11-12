@@ -118,6 +118,9 @@
   --font-weight-heading: 700;
   --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  /* System serif for the italic accent word in the hero. (A next/font Google serif
+     made Turbopack prerendering fail intermittently in Next 15.5.) */
+  --font-serif: ui-serif, Georgia, Cambria, "Times New Roman", serif;
 
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
@@ -266,6 +269,14 @@
 :is(.auth-swap-right, .auth-swap-left) > * > :nth-child(4) { animation-delay: 180ms; }
 :is(.auth-swap-right, .auth-swap-left) > * > :nth-child(5) { animation-delay: 240ms; }
 :is(.auth-swap-right, .auth-swap-left) > * > :nth-child(n + 6) { animation-delay: 300ms; }
+
+/* Gentle bob for the hero's floating cards (components/home/hero-floats.tsx) */
+@keyframes hero-float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-10px); }
+}
+.hero-float { animation: hero-float 3.2s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .hero-float { animation: none !important; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

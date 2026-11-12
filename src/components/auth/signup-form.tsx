@@ -11,7 +11,6 @@ import { Alert } from "@/components/ui/misc";
 import { authService } from "@/lib/services/auth";
 import { signupSchema, type SignupValues } from "@/lib/validation/schemas";
 import { PasswordInput } from "./email-login-form";
-import { GoogleButton, OrDivider } from "./google-button";
 
 export function SignupForm() {
   const [msg, setMsg] = useState<{ variant: "error" | "info" | "success"; text: string } | null>(null);
@@ -28,8 +27,6 @@ export function SignupForm() {
         <p className="mt-2 text-muted-foreground">Save addresses, reorder in one tap, and track every print.</p>
       </div>
 
-      <GoogleButton label="Sign up with Google" onError={(text) => setMsg({ variant: "error", text })} />
-      <OrDivider />
 
       {msg && <Alert variant={msg.variant}>{msg.text}</Alert>}
 
