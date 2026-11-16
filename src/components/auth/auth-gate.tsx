@@ -52,7 +52,7 @@ export function AuthGateProvider({ children }: { children: React.ReactNode }) {
     const href = next ?? "/order";
     setNext(null);
     if (href.startsWith("#")) {
-      // Same-page anchor (hero "Start Printing" → quick order box).
+      // Same-page anchor targets (none today, kept for future in-page links).
       requestAnimationFrame(() => document.getElementById(href.slice(1))?.scrollIntoView({ behavior: "smooth" }));
       history.replaceState(null, "", href);
     } else {

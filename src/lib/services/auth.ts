@@ -5,6 +5,7 @@
  * browser client in `lib/supabase/client.ts`, then implement:
  *   signInEmail   -> supabase.auth.signInWithPassword({ email, password })
  *   signUp        -> supabase.auth.signUp({ email, password, phone, options: { data: { full_name, college } } })
+ *   signInGoogle  -> supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo } })
  */
 import { integrations, notConfigured, type ServiceResult } from "./integrations";
 
@@ -31,6 +32,11 @@ export const authService = {
     password: string;
   }): Promise<ServiceResult<{ userId: string; needsVerification: boolean }>> {
     if (!integrations.supabase) return notConfigured(SERVICE);
+    throw new Error("TODO: implement with Supabase");
+  },
+
+  async signInWithGoogle(): Promise<ServiceResult<{ redirected: true }>> {
+    if (!integrations.supabase) return notConfigured("Google sign-in (Supabase Auth)");
     throw new Error("TODO: implement with Supabase");
   },
 };

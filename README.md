@@ -38,7 +38,7 @@ src/
     map/       leaflet map, location picker (search, geolocation, serviceability)
     order/     stepper, steps, orchestrator, summary
     track/     timeline, tracking UI
-    auth/      email/password login, sign-up form, login prompt
+    auth/      email/password + Google login, sign-up form, login prompt
   lib/
     pricing.ts       SAMPLE rate card + estimators (single source of truth)
     page-range.ts    "1-5, 8, 10-12" parser
@@ -54,7 +54,7 @@ src/
 
 | File | Today (no keys) | To connect |
 |---|---|---|
-| `auth.ts` | Returns a "not configured" result, shown in the UI | Supabase Auth: email/password |
+| `auth.ts` | Returns a "not configured" result, shown in the UI | Supabase Auth: email/password + Google |
 | `storage.ts` | Files stay in the browser | Supabase Storage private bucket + RLS, deleted after delivery |
 | `orders.ts` | Orders saved to this browser's localStorage, labelled demo, status never advances | Supabase `orders` tables + Realtime for status |
 | `payments.ts` | Online methods disabled; Pay on delivery only | Razorpay / Cashfree via server routes + signature verification |
