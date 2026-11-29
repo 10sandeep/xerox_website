@@ -60,20 +60,147 @@ const trustPoints = [
   "No subscription needed",
 ];
 
+/* ── ATM Hero floating cards ─────────────────────────────────────────────── */
+const card = "rounded-[16px] border-2 border-border bg-bw shadow-shadow";
+
+function AtmFloat({ className, rotate, delay, children }: { className: string; rotate: string; delay: string; children: React.ReactNode }) {
+  return (
+    <div data-reveal="pop" data-reveal-delay="350" className={`absolute ${className}`} style={{ rotate }}>
+      <div className="hero-float" style={{ animationDelay: delay }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function NewOrderCard() {
+  return (
+    <AtmFloat className="top-8 left-[2%]" rotate="-7deg" delay="0s">
+      <div className={`${card} w-56 p-4`}>
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-success-soft px-2.5 py-0.5 text-xs font-heading text-success">
+            <span className="size-1.5 animate-pulse rounded-full bg-success" /> New order
+          </span>
+          <span className="text-xs text-muted-foreground">just now</span>
+        </div>
+        <p className="mt-3 font-heading text-sm">ORD-2847 · Riya Sharma</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">A4 B&W · 24 pages · double-sided</p>
+        <div className="mt-3 flex items-center gap-2">
+          <Printer className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+          <span className="text-xs text-muted-foreground">HP LaserJet Pro → auto-printing</span>
+        </div>
+        <p className="mt-3 text-right font-heading text-base font-bold">₹48</p>
+      </div>
+    </AtmFloat>
+  );
+}
+
+function QueueCard() {
+  const jobs = [
+    { id: "2847", pages: 24, status: "Printing", dot: "bg-warning" },
+    { id: "2848", pages: 8, status: "Queued", dot: "bg-muted-foreground" },
+    { id: "2849", pages: 60, status: "Queued", dot: "bg-muted-foreground" },
+  ];
+  return (
+    <AtmFloat className="top-6 right-[2%]" rotate="4deg" delay="-2s">
+      <div className={`${card} w-60 p-4`}>
+        <div className="flex items-center justify-between">
+          <p className="font-heading text-sm">Live Queue</p>
+          <span className="rounded-full border-2 border-border bg-main px-2.5 py-0.5 text-xs font-heading text-mtext">Auto-print ON</span>
+        </div>
+        <ul className="mt-3 flex flex-col gap-2">
+          {jobs.map((j) => (
+            <li key={j.id} className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-1.5">
+                <span className={`size-1.5 rounded-full ${j.dot}`} />
+                <span className="text-muted-foreground">ORD-{j.id}</span>
+                <span className="text-muted-foreground/60">· {j.pages}pp</span>
+              </span>
+              <span className={j.status === "Printing" ? "font-semibold text-warning" : "text-muted-foreground"}>{j.status}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </AtmFloat>
+  );
+}
+
+function RevenueCard() {
+  return (
+    <AtmFloat className="top-[46%] left-[3%]" rotate="-3deg" delay="-4s">
+      <div className={`${card} w-56 p-4`}>
+        <div className="flex items-center justify-between">
+          <p className="font-heading text-sm">Today's earnings</p>
+          <span className="rounded-full border-2 border-border bg-success-soft px-2 py-0.5 text-[10px] font-heading text-success">+12% vs yesterday</span>
+        </div>
+        <p className="mt-3 font-display text-3xl font-bold tabular-nums">₹1,240</p>
+        <p className="mt-1 text-xs text-muted-foreground">38 orders · 0 failed jobs</p>
+        <div className="mt-3 flex gap-1">
+          {[40, 55, 30, 70, 85, 60, 90, 75, 50, 95].map((h, i) => (
+            <span key={i} className="flex-1 rounded-sm bg-success-soft" style={{ height: `${h * 0.32}px` }} />
+          ))}
+        </div>
+      </div>
+    </AtmFloat>
+  );
+}
+
+function PrinterStatusCard() {
+  const printers = [
+    { name: "HP LaserJet Pro", status: "Active", jobs: 3 },
+    { name: "Canon iR-2206", status: "Idle", jobs: 0 },
+  ];
+  return (
+    <AtmFloat className="top-[50%] right-[3%]" rotate="3deg" delay="-1s">
+      <div className={`${card} w-60 p-4`}>
+        <p className="font-heading text-sm">Connected printers</p>
+        <ul className="mt-3 flex flex-col gap-3">
+          {printers.map((p) => (
+            <li key={p.name} className="flex items-center gap-3">
+              <span className={`grid size-8 place-items-center rounded-full border-2 border-border ${p.status === "Active" ? "bg-success-soft" : "bg-muted"}`}>
+                <Printer className={`size-4 ${p.status === "Active" ? "text-success" : "text-muted-foreground"}`} strokeWidth={1.75} />
+              </span>
+              <div>
+                <p className="text-xs font-semibold leading-none">{p.name}</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  {p.status} {p.jobs > 0 ? `· ${p.jobs} jobs` : "· no jobs"}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </AtmFloat>
+  );
+}
+
+function AtmHeroFloats() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 hidden select-none min-[1360px]:block">
+      <NewOrderCard />
+      <QueueCard />
+      <RevenueCard />
+      <PrinterStatusCard />
+    </div>
+  );
+}
+
 /* ── Hero ───────────────────────────────────────────────────────────────── */
 function HeroSection() {
   return (
-    <section className="relative overflow-hidden pt-0 pb-0">
+    <section className="relative overflow-hidden pt-8 sm:pt-12 min-[1360px]:pt-16">
       {/* Dot-grid texture */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-[0.10] [mask-image:radial-gradient(ellipse_at_center,#000_30%,transparent_75%)]"
+        className="pointer-events-none absolute inset-0 opacity-[0.12] [mask-image:radial-gradient(ellipse_at_center,#000_30%,transparent_75%)]"
         style={{ backgroundImage: "radial-gradient(#000 1px, transparent 1px)", backgroundSize: "20px 20px" }}
       />
 
       <div className="relative mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <AtmHeroFloats />
+
         {/* Centered headline block */}
-        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center pt-10 pb-10 text-center sm:pt-14 sm:pb-14">
+        <div className="relative z-10 mx-auto flex max-w-3xl flex-col items-center pt-14 pb-16 text-center sm:pt-20 sm:pb-20 min-[1360px]:min-h-[660px] min-[1360px]:justify-center min-[1360px]:pt-10">
           {/* Pill badge */}
           <p
             data-reveal="pop"
@@ -86,7 +213,7 @@ function HeroSection() {
           {/* H1 with serif italic accent */}
           <h1
             data-reveal="text"
-            className="mt-4 text-[2.75rem] leading-[1.04] font-extrabold tracking-[-0.03em] sm:text-6xl lg:text-[4.25rem]"
+            className="mt-7 text-[2.75rem] leading-[1.04] font-extrabold tracking-[-0.03em] sm:text-6xl lg:text-[4.25rem]"
           >
             <span className="block">
               <RevealText text="Your shop prints" />{" "}
@@ -103,14 +230,14 @@ function HeroSection() {
           <p
             data-reveal
             data-reveal-delay="150"
-            className="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground"
+            className="mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground"
           >
             Svindo Print ATM for Windows receives paid orders from the Svindo server and prints them on the right
             printer — automatically. No downloading files, no WhatsApp, no clicking print.
           </p>
 
           {/* CTAs */}
-          <div data-reveal data-reveal-delay="200" className="mt-6 w-full">
+          <div data-reveal data-reveal-delay="200" className="mt-9 w-full">
             <HeroDownloadButtons />
           </div>
 
@@ -118,7 +245,7 @@ function HeroSection() {
           <ul
             data-reveal
             data-reveal-delay="250"
-            className="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-2.5 text-[15px] text-muted-foreground"
+            className="mt-9 flex flex-wrap justify-center gap-x-6 gap-y-2.5 text-[15px] text-muted-foreground"
           >
             {trustPoints.map((p) => (
               <li key={p} className="flex items-center gap-1.5">
