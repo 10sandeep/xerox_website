@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, Check, Download, Share2 } from "lucide-react";
+import { Copy, Check, Download, Share2, ArrowDown, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { desktopRelease } from "@/lib/data/desktop";
@@ -49,21 +49,27 @@ export function HeroDownloadButtons() {
         <div className="rounded-base border-2 border-border bg-warning-soft px-5 py-3 text-sm font-semibold text-text">
           This app runs on Windows PCs — not available for phones or Mac.
         </div>
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="flex flex-col items-center gap-3 sm:flex-row">
           <button
             onClick={handleCopyLink}
-            className="group inline-flex h-12 items-center gap-3 rounded-full border-2 border-border bg-bw pr-5 pl-4 font-heading text-sm neo-press"
+            className="group inline-flex h-14 items-center gap-4 rounded-full border-2 border-border bg-[#111] pr-2 pl-7 font-heading text-[17px] text-white neo-press"
           >
-            <Copy className="size-4" aria-hidden /> Copy download link
+            Copy download link
+            <span className="grid size-10 place-items-center rounded-full border-2 border-border bg-main text-mtext transition-transform duration-200 group-hover:rotate-45">
+              <Copy className="size-4" strokeWidth={2.5} aria-hidden />
+            </span>
           </button>
           <a
             href={`https://wa.me/?text=${whatsappText}`}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackEvent("whatsapp_share_link", {})}
-            className="group inline-flex h-12 items-center gap-3 rounded-full border-2 border-border bg-bw pr-5 pl-4 font-heading text-sm neo-press"
+            className="group inline-flex h-14 items-center gap-3 rounded-full border-2 border-border bg-bw pr-6 pl-2 font-heading text-[17px] neo-press"
           >
-            <Share2 className="size-4" aria-hidden /> Send link to my WhatsApp
+            <span className="grid size-10 place-items-center rounded-full border-2 border-border bg-muted transition-transform duration-200 group-hover:translate-y-0.5">
+              <Share2 className="size-4" strokeWidth={2.5} aria-hidden />
+            </span>
+            Send link to my WhatsApp
           </a>
         </div>
       </div>
@@ -72,23 +78,26 @@ export function HeroDownloadButtons() {
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="flex flex-wrap justify-center gap-3">
+      <div className="flex flex-col items-center gap-3 sm:flex-row">
         <a
           href={downloadUrl}
           download
           onClick={handleDownload}
           className="group inline-flex h-14 items-center gap-4 rounded-full border-2 border-border bg-[#111] pr-2 pl-7 font-heading text-[17px] text-white neo-press"
         >
-          <Download className="size-5" aria-hidden /> Download for Windows
-          <span className="grid size-10 place-items-center rounded-full border-2 border-border bg-main text-mtext transition-transform duration-200 group-hover:rotate-12">
-            <Download className="size-4" strokeWidth={2.5} aria-hidden />
+          Download for Windows
+          <span className="grid size-10 place-items-center rounded-full border-2 border-border bg-main text-mtext transition-transform duration-200 group-hover:rotate-45">
+            <ArrowUpRight className="size-5" strokeWidth={2.5} aria-hidden />
           </span>
         </a>
         <a
-          href="#how-it-works"
-          className="group inline-flex h-14 items-center gap-3 rounded-full border-2 border-border bg-bw pr-6 pl-5 font-heading text-[17px] neo-press"
+          href="#atm-how-it-works"
+          className="group inline-flex h-14 items-center gap-3 rounded-full border-2 border-border bg-bw pr-6 pl-2 font-heading text-[17px] neo-press"
         >
-          Watch 2-min setup
+          <span className="grid size-10 place-items-center rounded-full border-2 border-border bg-muted transition-transform duration-200 group-hover:translate-y-0.5">
+            <ArrowDown className="size-4" strokeWidth={2.5} aria-hidden />
+          </span>
+          See how it works
         </a>
       </div>
       {fileSizeMB > 0 && (
