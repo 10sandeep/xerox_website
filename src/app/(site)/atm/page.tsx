@@ -44,10 +44,10 @@ import { PrinterSupportSection } from "./printer-support";
 import { siteConfig } from "@/lib/config/site";
 
 export const metadata = pageMetadata({
-  title: "Svindo Print ATM for Windows: Auto-Print Desktop App",
+  title: "Printxpress Solution Print ATM for Windows: Auto-Print Desktop App",
   absoluteTitle: true,
   description:
-    "Install Svindo Print ATM on your counter PC. Paid orders print automatically — no downloading files, no WhatsApp, no clicking print. Free download for Windows 10/11.",
+    "Install Printxpress Solution Print ATM on your counter PC. Paid orders print automatically — no downloading files, no WhatsApp, no clicking print. Free download for Windows 10/11.",
   path: "/atm",
 });
 
@@ -232,7 +232,7 @@ function HeroSection() {
             data-reveal-delay="150"
             className="mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground"
           >
-            Svindo Print ATM for Windows receives paid orders from the Svindo server and prints them on the right
+            Printxpress Solution Print ATM for Windows receives paid orders from the Printxpress Solution server and prints them on the right
             printer — automatically. No downloading files, no WhatsApp, no clicking print.
           </p>
 
@@ -357,7 +357,7 @@ function PlanSpeedSection() {
         <SectionHeading
           eyebrow="Plans"
           title="Auto-print speed by plan"
-          description="Upgrade your Svindo plan to reduce the delay between a customer paying and the job printing."
+          description="Upgrade your Printxpress Solution plan to reduce the delay between a customer paying and the job printing."
         />
         <div className="mt-10 grid gap-5 sm:grid-cols-3">
           {planSpeeds.map((p) => (
@@ -454,7 +454,7 @@ function SetupStepsSection() {
     {
       num: "1",
       icon: Smartphone,
-      title: "Install the Svindo Business app and create your free account",
+      title: "Install the Printxpress Solution Business app and create your free account",
       description: "On your phone. Use your shop's mobile number and verify with the OTP.",
       extra: (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -476,7 +476,7 @@ function SetupStepsSection() {
     {
       num: "2",
       icon: Monitor,
-      title: "Install the Svindo Print ATM desktop app",
+      title: "Install the Printxpress Solution Print ATM desktop app",
       description: "On your shop computer (Windows 10 or 11).",
       extra: (
         <div className="mt-3">
@@ -519,7 +519,7 @@ function SetupStepsSection() {
             Setup guide
           </p>
           <h2 data-reveal className="mt-5 inline-block rounded-base border-2 border-border bg-bw px-6 py-3 text-4xl font-heading font-bold leading-tight shadow-shadow rotate-[1.5deg] sm:text-5xl">
-            Set up Svindo in 4 easy steps
+            Set up Printxpress Solution in 4 easy steps
           </h2>
           <p data-reveal className="mt-6 text-base leading-relaxed text-muted-foreground">
             No new hardware. About 10 minutes. You can do it yourself.
@@ -586,7 +586,7 @@ function SetupStepsSection() {
                   </div>
                   <div className="text-center px-6">
                     <p className="font-heading text-base font-bold text-white">How to create an account</p>
-                    <p className="mt-1 text-xs text-white/60">Svindo Business · Setup guide</p>
+                    <p className="mt-1 text-xs text-white/60">Printxpress Solution Business · Setup guide</p>
                   </div>
                 </div>
               </div>
@@ -641,7 +641,7 @@ function PaymentsSection() {
               <h3 className="font-sans text-base font-semibold">Payment gateway</h3>
             </div>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              When a customer pays through the Svindo payment gateway (Razorpay, UPI collect, etc.), payment is
+              When a customer pays through the Printxpress Solution payment gateway (Razorpay, UPI collect, etc.), payment is
               confirmed automatically. The order lands in your queue immediately — no action needed from you.
             </p>
           </div>
@@ -675,7 +675,7 @@ function PrivacySection() {
             {
               icon: Lock,
               title: "Encrypted transfer",
-              text: "Files are downloaded from the Svindo server to your PC over an encrypted HTTPS connection.",
+              text: "Files are downloaded from the Printxpress Solution server to your PC over an encrypted HTTPS connection.",
             },
             {
               icon: Shield,
@@ -685,7 +685,7 @@ function PrivacySection() {
             {
               icon: Clock,
               title: "Deleted quickly",
-              text: "The file is deleted from your PC right after printing. It is deleted from the Svindo server within 2 hours of a completed order.",
+              text: "The file is deleted from your PC right after printing. It is deleted from the Printxpress Solution server within 2 hours of a completed order.",
             },
           ].map((item) => (
             <div
@@ -926,7 +926,7 @@ function CtaSection() {
           <div className="max-w-xl">
             <h2 className="text-3xl font-heading text-mtext sm:text-5xl">Ready to auto-print?</h2>
             <p className="mt-3 text-base font-base text-mtext">
-              Download Svindo Print ATM and your first paid order prints itself.
+              Download Printxpress Solution Print ATM and your first paid order prints itself.
             </p>
           </div>
           <div className="flex shrink-0 flex-col gap-3">
@@ -966,7 +966,7 @@ function CtaSection() {
 const softwareJsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  name: "Svindo Print ATM",
+  name: "Printxpress Solution Print ATM",
   operatingSystem: "Windows 10, Windows 11",
   applicationCategory: "BusinessApplication",
   softwareVersion: desktopRelease.version,

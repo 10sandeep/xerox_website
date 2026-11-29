@@ -3,11 +3,11 @@
 export const desktopRelease = {
   version: "1.0.0", // PLACEHOLDER
   releaseDate: "2026-01-01", // PLACEHOLDER: set real release date
-  fileName: "SvindoPrintATM-Setup.exe",
+  fileName: "PrintxpressSolutionATM-Setup.exe",
   fileSizeMB: 0, // PLACEHOLDER: set real file size
   sha256: "0000000000000000000000000000000000000000000000000000000000000000", // PLACEHOLDER: real SHA-256
   downloadUrl: "#", // PLACEHOLDER: replace with real Windows download URL
-  publisherName: "Svindo Technologies", // PLACEHOLDER: legal publisher name as it appears in Windows SmartScreen
+  publisherName: "Printxpress Solutions", // PLACEHOLDER: legal publisher name as it appears in Windows SmartScreen
   minOS: "Windows 10 (64-bit)",
 };
 
@@ -118,7 +118,7 @@ export const atmPlans: Plan[] = [
     priceSubNote: "+18% GST (₹359.82) · Total ₹2,358.82",
     offerBanner: "Pay once. Use Pro forever.",
     cta: "Call to Get Lifetime",
-    ctaNote: "Pay by UPI directly to Svindo · One shop · Non-transferable",
+    ctaNote: "Pay by UPI directly to Printxpress Solution · One shop · Non-transferable",
     features: [
       { text: "Every paid Pro feature, forever" },
       { text: "Unlimited printers, Auto-Print, Studios, add-ons" },
@@ -229,7 +229,7 @@ export const desktopFaqs: FaqItem[] = [
   },
   {
     q: "Which printers work?",
-    a: "Any printer whose Windows driver is installed on the PC. If a printer prints from Microsoft Word on the same PC, it will work with Svindo Print ATM. Driver-only printers such as the HP LaserJet M1005/1020 and Canon LBP2900 are supported.",
+    a: "Any printer whose Windows driver is installed on the PC. If a printer prints from Microsoft Word on the same PC, it will work with Printxpress Solution Print ATM. Driver-only printers such as the HP LaserJet M1005/1020 and Canon LBP2900 are supported.",
   },
   {
     q: "Does it work on Windows 7 or 32-bit Windows?",
@@ -237,7 +237,7 @@ export const desktopFaqs: FaqItem[] = [
   },
   {
     q: "Is the app free?",
-    a: "The app is free to download and install. Auto-print speed depends on your Svindo plan — the Starter plan prints within about 30 seconds of payment, while paid plans are faster. See the Plans section above.",
+    a: "The app is free to download and install. Auto-print speed depends on your Printxpress Solution plan — the Starter plan prints within about 30 seconds of payment, while paid plans are faster. See the Plans section above.",
   },
   {
     q: "How do updates work?",
@@ -245,7 +245,7 @@ export const desktopFaqs: FaqItem[] = [
   },
   {
     q: "How do I uninstall?",
-    a: "Open Windows Settings → Apps → Installed apps, find 'Svindo Print ATM', and click Uninstall. No files are left behind.",
+    a: "Open Windows Settings → Apps → Installed apps, find 'Printxpress Solution Print ATM', and click Uninstall. No files are left behind.",
   },
   {
     q: "What if a print fails?",
@@ -253,6 +253,6 @@ export const desktopFaqs: FaqItem[] = [
   },
   {
     q: "Is my customers' data safe?",
-    a: "Files are downloaded over an encrypted connection. They are deleted from your PC right after printing and from the Svindo server within 2 hours. Your customers' files are never stored permanently on your PC.",
+    a: "Files are downloaded over an encrypted connection. They are deleted from your PC right after printing and from the Printxpress Solution server within 2 hours. Your customers' files are never stored permanently on your PC.",
   },
 ];

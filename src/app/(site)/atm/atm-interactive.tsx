@@ -31,7 +31,7 @@ export function HeroDownloadButtons() {
   };
 
   const whatsappText = encodeURIComponent(
-    `Download Svindo Print ATM for Windows: ${typeof window !== "undefined" ? window.location.href : ""}`,
+    `Download Printxpress Solution Print ATM for Windows: ${typeof window !== "undefined" ? window.location.href : ""}`,
   );
 
   if (isWindows === null) {
@@ -231,7 +231,7 @@ export function AppMockFull() {
         <span className="size-3 rounded-full bg-[#28c840] border border-[#1aab29]" />
         <div className="ml-4 flex-1 flex justify-center">
           <div className="rounded border border-white/20 bg-white/10 px-4 py-1 text-xs text-white/70 font-mono">
-            Svindo Print ATM — Live Queue
+            Printxpress Solution Print ATM — Live Queue
           </div>
         </div>
       </div>
@@ -244,7 +244,7 @@ export function AppMockFull() {
             <div className="flex items-center gap-2.5">
               <div className="grid size-8 place-items-center rounded-base border-2 border-border bg-main text-mtext font-heading text-sm font-bold">S</div>
               <div>
-                <p className="text-xs font-heading font-bold leading-tight">Svindo ATM</p>
+                <p className="text-xs font-heading font-bold leading-tight">Printxpress Solution ATM</p>
                 <p className="text-[10px] text-muted-foreground leading-tight">Sharma Xerox, Pune</p>
               </div>
             </div>

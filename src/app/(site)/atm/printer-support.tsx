@@ -59,7 +59,7 @@ const privacyPoints = [
   {
     icon: Lock,
     title: "Encrypted transfer",
-    text: "Files travel from the Svindo server to your PC over an encrypted HTTPS connection.",
+    text: "Files travel from the Printxpress Solution server to your PC over an encrypted HTTPS connection.",
   },
   {
     icon: Trash2,
@@ -69,7 +69,7 @@ const privacyPoints = [
   {
     icon: Clock,
     title: "2-Hour Auto-Purge",
-    text: "Files are permanently deleted from the Svindo server within 2 hours of a completed order.",
+    text: "Files are permanently deleted from the Printxpress Solution server within 2 hours of a completed order.",
   },
   {
     icon: Shield,
@@ -89,7 +89,7 @@ export function PrinterSupportSection() {
           tilt="right"
           eyebrow="Printer support"
           title="Works with your existing printers & Windows PC"
-          description="No proprietary kiosk hardware to purchase. Svindo integrates seamlessly with your existing desktop setup and standard printer drivers."
+          description="No proprietary kiosk hardware to purchase. Printxpress Solution integrates seamlessly with your existing desktop setup and standard printer drivers."
         />
 
         {/* Printer cards */}
