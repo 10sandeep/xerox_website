@@ -168,14 +168,12 @@ const ALL_JOBS: Omit<MockJob, "status" | "uid">[] = [
   { id: "SVD-2848", customer: "Kiran M.",  pages: "10 pages · Colour · A4", printer: "Epson L3252",      amount: "₹80" },
 ];
 
-let uidCounter = 0;
-
 function buildInitial(): MockJob[] {
   return [
-    { ...ALL_JOBS[0], status: "done",     uid: uidCounter++ },
-    { ...ALL_JOBS[1], status: "printing", uid: uidCounter++ },
-    { ...ALL_JOBS[2], status: "waiting",  uid: uidCounter++ },
-    { ...ALL_JOBS[3], status: "waiting",  uid: uidCounter++ },
+    { ...ALL_JOBS[0], status: "done",     uid: 0 },
+    { ...ALL_JOBS[1], status: "printing", uid: 1 },
+    { ...ALL_JOBS[2], status: "waiting",  uid: 2 },
+    { ...ALL_JOBS[3], status: "waiting",  uid: 3 },
   ];
 }
 
@@ -185,7 +183,8 @@ export function AppMockFull() {
   const [totalJobs, setTotalJobs] = useState(47);
   const [revenue, setRevenue] = useState(1240);
   const [newRowId, setNewRowId] = useState<string | null>(null);
-  const nextJobRef = useRef(4); // index into ALL_JOBS for the next incoming order
+  const nextJobRef = useRef(4);   // index into ALL_JOBS
+  const uidRef = useRef(4);       // ever-increasing uid, starts after initial 0-3
 
   useEffect(() => {
     const tick = () => {
@@ -208,7 +207,7 @@ export function AppMockFull() {
         // Add a new incoming job, then keep exactly 4 rows
         const jIdx = nextJobRef.current % ALL_JOBS.length;
         nextJobRef.current += 1;
-        const incoming: MockJob = { ...ALL_JOBS[jIdx], status: "waiting", uid: uidCounter++ };
+        const incoming: MockJob = { ...ALL_JOBS[jIdx], status: "waiting", uid: uidRef.current++ };
         setNewRowId(incoming.id);
         setTimeout(() => setNewRowId(null), 600);
 
