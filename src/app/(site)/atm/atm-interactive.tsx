@@ -142,6 +142,7 @@ export function ChecksumCopy({ sha256 }: { sha256: string }) {
 type JobStatus = "waiting" | "printing" | "done";
 
 interface MockJob {
+  uid: number;
   id: string;
   customer: string;
   pages: string;
@@ -156,7 +157,7 @@ const STATUS_CFG: Record<JobStatus, { label: string; cls: string }> = {
   waiting:  { label: "WAITING",   cls: "bg-muted text-muted-foreground border-border" },
 };
 
-const ALL_JOBS: Omit<MockJob, "status">[] = [
+const ALL_JOBS: Omit<MockJob, "status" | "uid">[] = [
   { id: "SVD-2841", customer: "Rahul S.",  pages: "12 pages · B&W · A4",    printer: "HP LaserJet 1020", amount: "₹24" },
   { id: "SVD-2842", customer: "Priya M.",  pages: "4 pages · Colour · A4",  printer: "Epson L3252",      amount: "₹40" },
   { id: "SVD-2843", customer: "Arjun K.",  pages: "8 pages · B&W · A4",     printer: "HP LaserJet 1020", amount: "₹16" },
@@ -167,12 +168,14 @@ const ALL_JOBS: Omit<MockJob, "status">[] = [
   { id: "SVD-2848", customer: "Kiran M.",  pages: "10 pages · Colour · A4", printer: "Epson L3252",      amount: "₹80" },
 ];
 
+let uidCounter = 0;
+
 function buildInitial(): MockJob[] {
   return [
-    { ...ALL_JOBS[0], status: "done" },
-    { ...ALL_JOBS[1], status: "printing" },
-    { ...ALL_JOBS[2], status: "waiting" },
-    { ...ALL_JOBS[3], status: "waiting" },
+    { ...ALL_JOBS[0], status: "done",     uid: uidCounter++ },
+    { ...ALL_JOBS[1], status: "printing", uid: uidCounter++ },
+    { ...ALL_JOBS[2], status: "waiting",  uid: uidCounter++ },
+    { ...ALL_JOBS[3], status: "waiting",  uid: uidCounter++ },
   ];
 }
 
@@ -205,7 +208,7 @@ export function AppMockFull() {
         // Add a new incoming job, then keep exactly 4 rows
         const jIdx = nextJobRef.current % ALL_JOBS.length;
         nextJobRef.current += 1;
-        const incoming: MockJob = { ...ALL_JOBS[jIdx], status: "waiting" };
+        const incoming: MockJob = { ...ALL_JOBS[jIdx], status: "waiting", uid: uidCounter++ };
         setNewRowId(incoming.id);
         setTimeout(() => setNewRowId(null), 600);
 
@@ -295,7 +298,7 @@ export function AppMockFull() {
                   const isNew = job.id === newRowId;
                   return (
                     <tr
-                      key={job.id}
+                      key={job.uid}
                       className="transition-all duration-500"
                       style={{
                         opacity: isNew ? 0 : 1,
