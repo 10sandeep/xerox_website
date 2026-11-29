@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Copy, Check, Download, Share2, ArrowDown, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
@@ -137,20 +137,90 @@ export function ChecksumCopy({ sha256 }: { sha256: string }) {
   );
 }
 
-/** Full-width app UI mockup — browser-frame style */
-export function AppMockFull() {
-  const jobs = [
-    { id: "SVD-2841", customer: "Rahul S.", pages: "12 pages · B&W · A4", printer: "HP LaserJet 1020", status: "done", time: "2 min ago", amount: "₹24" },
-    { id: "SVD-2842", customer: "Priya M.", pages: "4 pages · Colour · A4", printer: "Epson L3252", status: "printing", time: "Just now", amount: "₹40" },
-    { id: "SVD-2843", customer: "Arjun K.", pages: "8 pages · B&W · A4", printer: "HP LaserJet 1020", status: "waiting", time: "Incoming", amount: "₹16" },
-    { id: "SVD-2844", customer: "Sneha R.", pages: "1 page · Colour · A4", printer: "Epson L3252", status: "waiting", time: "Incoming", amount: "₹10" },
-  ];
+/* ── Animated App Mock ───────────────────────────────────────────────────── */
 
-  const statusConfig: Record<string, { label: string; cls: string }> = {
-    done: { label: "Done", cls: "bg-success-soft text-success border-border" },
-    printing: { label: "Printing…", cls: "bg-warning-soft text-warning border-border" },
-    waiting: { label: "Waiting", cls: "bg-muted text-muted-foreground border-border" },
-  };
+type JobStatus = "waiting" | "printing" | "done";
+
+interface MockJob {
+  id: string;
+  customer: string;
+  pages: string;
+  printer: string;
+  amount: string;
+  status: JobStatus;
+}
+
+const STATUS_CFG: Record<JobStatus, { label: string; cls: string }> = {
+  done:     { label: "DONE",      cls: "bg-success-soft text-success border-success/30" },
+  printing: { label: "PRINTING…", cls: "bg-warning-soft text-warning border-warning/30" },
+  waiting:  { label: "WAITING",   cls: "bg-muted text-muted-foreground border-border" },
+};
+
+const ALL_JOBS: Omit<MockJob, "status">[] = [
+  { id: "SVD-2841", customer: "Rahul S.",  pages: "12 pages · B&W · A4",    printer: "HP LaserJet 1020", amount: "₹24" },
+  { id: "SVD-2842", customer: "Priya M.",  pages: "4 pages · Colour · A4",  printer: "Epson L3252",      amount: "₹40" },
+  { id: "SVD-2843", customer: "Arjun K.",  pages: "8 pages · B&W · A4",     printer: "HP LaserJet 1020", amount: "₹16" },
+  { id: "SVD-2844", customer: "Sneha R.",  pages: "1 page · Colour · A4",   printer: "Epson L3252",      amount: "₹10" },
+  { id: "SVD-2845", customer: "Mohit P.",  pages: "20 pages · B&W · A4",    printer: "HP LaserJet 1020", amount: "₹32" },
+  { id: "SVD-2846", customer: "Divya T.",  pages: "6 pages · Colour · A4",  printer: "Epson L3252",      amount: "₹60" },
+  { id: "SVD-2847", customer: "Riya S.",   pages: "3 pages · B&W · A4",     printer: "HP LaserJet 1020", amount: "₹6"  },
+  { id: "SVD-2848", customer: "Kiran M.",  pages: "10 pages · Colour · A4", printer: "Epson L3252",      amount: "₹80" },
+];
+
+function buildInitial(): MockJob[] {
+  return [
+    { ...ALL_JOBS[0], status: "done" },
+    { ...ALL_JOBS[1], status: "printing" },
+    { ...ALL_JOBS[2], status: "waiting" },
+    { ...ALL_JOBS[3], status: "waiting" },
+  ];
+}
+
+/** Full-width animated app UI mockup */
+export function AppMockFull() {
+  const [jobs, setJobs] = useState<MockJob[]>(buildInitial);
+  const [totalJobs, setTotalJobs] = useState(47);
+  const [revenue, setRevenue] = useState(1240);
+  const [newRowId, setNewRowId] = useState<string | null>(null);
+  const nextJobRef = useRef(4); // index into ALL_JOBS for the next incoming order
+
+  useEffect(() => {
+    const tick = () => {
+      setJobs((prev) => {
+        const next = prev.map((j) => ({ ...j }));
+
+        // Advance printing → done
+        const printingIdx = next.findIndex((j) => j.status === "printing");
+        if (printingIdx !== -1) {
+          next[printingIdx].status = "done";
+          const amount = parseInt(next[printingIdx].amount.replace("₹", ""), 10) || 0;
+          setRevenue((r) => r + amount);
+          setTotalJobs((t) => t + 1);
+        }
+
+        // Advance first waiting → printing
+        const waitingIdx = next.findIndex((j) => j.status === "waiting");
+        if (waitingIdx !== -1) next[waitingIdx].status = "printing";
+
+        // Keep only last 4 rows; drop oldest done rows
+        const trimmed = next.slice(-4);
+
+        // Add a new incoming job
+        const jIdx = nextJobRef.current % ALL_JOBS.length;
+        nextJobRef.current += 1;
+        const incoming: MockJob = { ...ALL_JOBS[jIdx], status: "waiting" };
+        setNewRowId(incoming.id);
+        setTimeout(() => setNewRowId(null), 600);
+
+        return [...trimmed, incoming];
+      });
+    };
+
+    const id = setInterval(tick, 2200);
+    return () => clearInterval(id);
+  }, []);
+
+  const pending = jobs.filter((j) => j.status !== "done").length;
 
   return (
     <div className="rounded-base border-2 border-border bg-bw shadow-shadow overflow-hidden w-full">
@@ -180,23 +250,15 @@ export function AppMockFull() {
             </div>
           </div>
           <nav className="flex-1 px-2 py-3 space-y-0.5 text-xs">
-            {[
-              { label: "Live Queue", active: true },
-              { label: "History" },
-              { label: "Printers" },
-              { label: "Settings" },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className={`rounded px-3 py-2 font-medium ${item.active ? "bg-main text-mtext border-2 border-border" : "text-muted-foreground"}`}
-              >
+            {[{ label: "Live Queue", active: true }, { label: "History" }, { label: "Printers" }, { label: "Settings" }].map((item) => (
+              <div key={item.label} className={`rounded px-3 py-2 font-medium ${item.active ? "bg-main text-mtext border-2 border-border" : "text-muted-foreground"}`}>
                 {item.label}
               </div>
             ))}
           </nav>
           <div className="border-t-2 border-border p-3">
-            <div className="rounded-base border border-border bg-success-soft px-3 py-2 text-[10px] font-semibold text-success">
-              ● Connected
+            <div className="rounded-base border border-border bg-success-soft px-3 py-2 text-[10px] font-semibold text-success flex items-center gap-1.5">
+              <span className="size-1.5 rounded-full bg-success animate-pulse" /> Connected
             </div>
           </div>
         </aside>
@@ -207,15 +269,13 @@ export function AppMockFull() {
           <div className="flex items-center justify-between border-b-2 border-border px-5 py-3">
             <div>
               <p className="font-heading text-sm font-bold">Live Queue</p>
-              <p className="text-[11px] text-muted-foreground">2 jobs pending</p>
+              <p className="text-[11px] text-muted-foreground transition-all duration-500">{pending} job{pending !== 1 ? "s" : ""} pending</p>
             </div>
             <div className="flex items-center gap-2">
               <div className="rounded-base border-2 border-border bg-success-soft px-3 py-1 text-[11px] font-heading font-semibold text-success">
                 Auto-print ON
               </div>
-              <div className="rounded-base border-2 border-border bg-muted px-3 py-1 text-[11px] font-heading">
-                Pause
-              </div>
+              <div className="rounded-base border-2 border-border bg-muted px-3 py-1 text-[11px] font-heading">Pause</div>
             </div>
           </div>
 
@@ -234,15 +294,24 @@ export function AppMockFull() {
               </thead>
               <tbody className="divide-y-2 divide-border">
                 {jobs.map((job) => {
-                  const s = statusConfig[job.status];
+                  const s = STATUS_CFG[job.status];
+                  const isNew = job.id === newRowId;
                   return (
-                    <tr key={job.id} className="hover:bg-muted/30 transition-colors">
+                    <tr
+                      key={job.id}
+                      className="transition-all duration-500"
+                      style={{
+                        opacity: isNew ? 0 : 1,
+                        transform: isNew ? "translateY(-6px)" : "translateY(0)",
+                        animation: isNew ? "none" : undefined,
+                      }}
+                    >
                       <td className="px-5 py-3 font-mono font-semibold text-[11px]">{job.id}</td>
                       <td className="px-4 py-3 hidden md:table-cell">{job.customer}</td>
                       <td className="px-4 py-3 text-muted-foreground">{job.pages}</td>
                       <td className="px-4 py-3 hidden lg:table-cell text-muted-foreground">{job.printer}</td>
                       <td className="px-4 py-3">
-                        <span className={`inline-block rounded-base border px-2 py-0.5 text-[10px] font-heading uppercase tracking-wide ${s.cls} ${job.status === "printing" ? "animate-pulse" : ""}`}>
+                        <span className={`inline-block rounded-base border px-2 py-0.5 text-[10px] font-heading uppercase tracking-wide transition-all duration-500 ${s.cls} ${job.status === "printing" ? "animate-pulse" : ""}`}>
                           {s.label}
                         </span>
                       </td>
@@ -256,8 +325,8 @@ export function AppMockFull() {
 
           {/* Bottom stats */}
           <div className="hidden border-t-2 border-border bg-muted/40 px-5 py-3 sm:flex gap-6 text-[11px]">
-            <div><span className="text-muted-foreground">Today: </span><span className="font-semibold">47 jobs</span></div>
-            <div><span className="text-muted-foreground">Printed: </span><span className="font-semibold text-success">₹1,240</span></div>
+            <div><span className="text-muted-foreground">Today: </span><span className="font-semibold tabular-nums">{totalJobs} jobs</span></div>
+            <div><span className="text-muted-foreground">Printed: </span><span className="font-semibold text-success tabular-nums">₹{revenue.toLocaleString("en-IN")}</span></div>
             <div><span className="text-muted-foreground">Printers: </span><span className="font-semibold">2 active</span></div>
           </div>
         </div>
