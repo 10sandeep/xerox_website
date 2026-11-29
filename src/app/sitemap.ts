@@ -14,6 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     { url: absoluteUrl("/"), lastModified: landingPagesUpdated, changeFrequency: "weekly", priority: 1 },
+    { url: absoluteUrl("/atm"), lastModified: landingPagesUpdated, changeFrequency: "monthly", priority: 0.9 },
     ...landingPages.filter(isIndexable).map((p) => ({
       url: absoluteUrl(`/${p.slug}`),
       lastModified: landingPagesUpdated,
