@@ -202,17 +202,14 @@ export function AppMockFull() {
         const waitingIdx = next.findIndex((j) => j.status === "waiting");
         if (waitingIdx !== -1) next[waitingIdx].status = "printing";
 
-        // Keep only last 4 rows; drop oldest done rows
-        const trimmed = next.slice(-4);
-
-        // Add a new incoming job
+        // Add a new incoming job, then keep exactly 4 rows
         const jIdx = nextJobRef.current % ALL_JOBS.length;
         nextJobRef.current += 1;
         const incoming: MockJob = { ...ALL_JOBS[jIdx], status: "waiting" };
         setNewRowId(incoming.id);
         setTimeout(() => setNewRowId(null), 600);
 
-        return [...trimmed, incoming];
+        return [...next, incoming].slice(-4);
       });
     };
 
@@ -237,7 +234,7 @@ export function AppMockFull() {
       </div>
 
       {/* App shell */}
-      <div className="flex min-h-[320px]">
+      <div className="flex h-[300px]">
         {/* Sidebar */}
         <aside className="hidden w-52 shrink-0 flex-col border-r-2 border-border bg-[#f8f9fc] sm:flex">
           <div className="border-b-2 border-border px-4 py-4">
@@ -280,7 +277,7 @@ export function AppMockFull() {
           </div>
 
           {/* Queue table */}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto overflow-y-hidden">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b-2 border-border bg-muted/60">
