@@ -20,6 +20,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { RevealText } from "@/components/motion/reveal-text";
+import { BorderBeam } from "@/components/ui/border-beam";
 import { Button } from "@/components/ui/button";
 import { Badge, Alert, Container, SectionHeading } from "@/components/ui/misc";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -76,7 +77,8 @@ function AtmFloat({ className, rotate, delay, children }: { className: string; r
 function NewOrderCard() {
   return (
     <AtmFloat className="top-8 left-[2%]" rotate="-7deg" delay="0s">
-      <div className={`${card} w-56 p-4`}>
+      <div className={`${card} relative w-56 overflow-hidden p-4`}>
+        <BorderBeam lightColor="#88aaee" lightWidth={120} duration={6} borderWidth={2} />
         <div className="flex items-center justify-between">
           <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-border bg-success-soft px-2.5 py-0.5 text-xs font-heading text-success">
             <span className="size-1.5 animate-pulse rounded-full bg-success" /> New order
@@ -103,7 +105,8 @@ function QueueCard() {
   ];
   return (
     <AtmFloat className="top-6 right-[2%]" rotate="4deg" delay="-2s">
-      <div className={`${card} w-60 p-4`}>
+      <div className={`${card} relative w-60 overflow-hidden p-4`}>
+        <BorderBeam lightColor="#f59e0b" lightWidth={120} duration={7} borderWidth={2} />
         <div className="flex items-center justify-between">
           <p className="font-heading text-sm">Live Queue</p>
           <span className="rounded-full border-2 border-border bg-main px-2.5 py-0.5 text-xs font-heading text-mtext">Auto-print ON</span>
@@ -128,7 +131,8 @@ function QueueCard() {
 function RevenueCard() {
   return (
     <AtmFloat className="top-[46%] left-[3%]" rotate="-3deg" delay="-4s">
-      <div className={`${card} w-56 p-4`}>
+      <div className={`${card} relative w-56 overflow-hidden p-4`}>
+        <BorderBeam lightColor="#22c55e" lightWidth={120} duration={8} borderWidth={2} />
         <div className="flex items-center justify-between">
           <p className="font-heading text-sm">Today's earnings</p>
           <span className="rounded-full border-2 border-border bg-success-soft px-2 py-0.5 text-[10px] font-heading text-success">+12% vs yesterday</span>
@@ -152,7 +156,8 @@ function PrinterStatusCard() {
   ];
   return (
     <AtmFloat className="top-[50%] right-[3%]" rotate="3deg" delay="-1s">
-      <div className={`${card} w-60 p-4`}>
+      <div className={`${card} relative w-60 overflow-hidden p-4`}>
+        <BorderBeam lightColor="#a78bfa" lightWidth={120} duration={9} borderWidth={2} />
         <p className="font-heading text-sm">Connected printers</p>
         <ul className="mt-3 flex flex-col gap-3">
           {printers.map((p) => (
