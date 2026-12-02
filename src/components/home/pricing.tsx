@@ -8,12 +8,12 @@ import { Container, SectionHeading } from "@/components/ui/misc";
 import { Label } from "@/components/ui/input";
 import { PriceSummary } from "@/components/print/price-summary";
 import { QuickOrder } from "./quick-order";
-import { pricingHighlights } from "@/lib/data/content";
+import { fullRateList, pricingHighlights } from "@/lib/data/content";
 import { estimateDelivery, estimateOptions, rateCard } from "@/lib/pricing";
 import { formatINR } from "@/lib/utils";
 import type { Sides } from "@/types/order";
 
-type Kind = "bw" | "color" | "photo";
+type Kind = "bw" | "color" | "a4-glossy" | "passport";
 
 export function Pricing() {
   const uid = useId().replace(/:/g, "");
@@ -24,18 +24,23 @@ export function Pricing() {
   // Distance slider is hidden for now, so the estimate uses a typical 3 km.
   const [km] = useState(3);
 
-  const line =
-    kind === "photo"
-      ? estimateOptions(1, { type: "photo", photoSize: "4x6", finish: "glossy", copies: pages * copies })
-      : estimateOptions(pages, {
-          type: "document",
-          colorMode: kind,
-          sides,
-          paperSize: "A4",
-          copies,
-          pageRange: "",
-          binding: "none",
-        });
+  const isPhoto = kind === "a4-glossy" || kind === "passport";
+  const line = isPhoto
+    ? estimateOptions(1, {
+        type: "photo",
+        photoSize: kind === "passport" ? "passport" : "A4",
+        finish: "glossy",
+        copies: pages * copies,
+      })
+    : estimateOptions(pages, {
+        type: "document",
+        colorMode: kind,
+        sides,
+        paperSize: "A4",
+        copies,
+        pageRange: "",
+        binding: "none",
+      });
   const delivery = estimateDelivery(km);
   const total = line.total + delivery.fee + rateCard.platformFee;
 
@@ -64,6 +69,26 @@ export function Pricing() {
           ))}
         </div>
 
+        <div data-reveal className="mt-6 rounded-base border-2 border-border bg-bw p-6 shadow-shadow">
+          <h3 className="font-sans text-base font-semibold">Online Price Details</h3>
+          <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {fullRateList.map((item) => (
+              <div key={item.label} className="flex items-center justify-between gap-3 rounded-lg border-2 border-border bg-muted/40 px-3.5 py-2.5 text-sm">
+                <dt className="text-muted-foreground">{item.label}</dt>
+                <dd className="font-display font-bold whitespace-nowrap">{item.price}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-4 grid gap-2 border-t-2 border-border pt-4 text-sm sm:grid-cols-2">
+            <p className="rounded-lg border-2 border-border bg-success-soft px-3.5 py-2.5 font-medium">
+              <strong>Centurion College Main Gate:</strong> Delivery Free (₹0)
+            </p>
+            <p className="rounded-lg border-2 border-border bg-warning-soft px-3.5 py-2.5 font-medium">
+              <strong>In Jatani Area:</strong> Delivery Charge ₹50 Extra / Additional
+            </p>
+          </div>
+        </div>
+
         <QuickOrder />
 
         <div data-reveal className="mt-6 grid overflow-hidden rounded-base border-2 border-border bg-bw shadow-shadow lg:grid-cols-[1fr_360px]">
@@ -77,27 +102,28 @@ export function Pricing() {
               <ChoiceGroup
                 name={`${uid}-kind`}
                 ariaLabel="Printing type"
-                columns={3}
+                columns={4}
                 value={kind}
                 onChange={setKind}
                 options={[
                   { value: "bw", label: "B&W" },
                   { value: "color", label: "Colour" },
-                  { value: "photo", label: "Photos (4×6)" },
+                  { value: "a4-glossy", label: "A4 Glossy" },
+                  { value: "passport", label: "Passport" },
                 ]}
               />
             </div>
             <div className="grid gap-6 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor={`${uid}-pages`}>{kind === "photo" ? "Photos" : "Pages"}</Label>
-                <NumberStepper id={`${uid}-pages`} ariaLabel={kind === "photo" ? "photos" : "pages"} value={pages} max={1000} onChange={setPages} />
+                <Label htmlFor={`${uid}-pages`}>{isPhoto ? "Prints" : "Pages"}</Label>
+                <NumberStepper id={`${uid}-pages`} ariaLabel={isPhoto ? "prints" : "pages"} value={pages} max={1000} onChange={setPages} />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor={`${uid}-copies`}>Copies</Label>
                 <NumberStepper id={`${uid}-copies`} ariaLabel="copies" value={copies} max={200} onChange={setCopies} />
               </div>
             </div>
-            {kind !== "photo" && (
+            {!isPhoto && (
               <div className="grid gap-2">
                 <p className="text-sm font-medium">Sides</p>
                 <ChoiceGroup

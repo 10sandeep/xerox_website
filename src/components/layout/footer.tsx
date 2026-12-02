@@ -40,6 +40,7 @@ const columns: FooterColumn[] = [
       { label: "Terms & Conditions", href: "/terms" },
       { label: "Privacy Policy", href: "/privacy" },
       { label: "Refund & Cancellation", href: "/refund-policy" },
+      { label: "Partner & Admin Portal", href: "/admin" },
     ],
   },
 ];

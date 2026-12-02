@@ -5,8 +5,9 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/misc";
 import { authService } from "@/lib/services/auth";
 import { EmailLoginForm } from "./email-login-form";
+import { GoogleSignInButton } from "./google-sign-in-button";
 
-type Msg = { variant: "error" | "info"; text: string } | null;
+type Msg = { variant: "error" | "info" | "success"; text: string } | null;
 
 export function LoginPanel() {
   const [msg, setMsg] = useState<Msg>(null);
@@ -15,14 +16,21 @@ export function LoginPanel() {
     <div className="grid gap-6">
       <div>
         <h1 className="text-3xl font-bold">Welcome back</h1>
-        <p className="mt-2 text-muted-foreground">Log in with your email and password to place and track your print orders.</p>
+        <p className="mt-2 text-muted-foreground">Log in with your Google account or email to place and track print orders.</p>
       </div>
 
-      {!authService.isConfigured && (
-        <Alert variant="info">Demo mode: sign-in isn&apos;t connected yet. You can still place orders as a guest.</Alert>
-      )}
-
       {msg && <Alert variant={msg.variant}>{msg.text}</Alert>}
+
+      <GoogleSignInButton onMessage={setMsg} text="Continue with Google" />
+
+      <div className="relative flex items-center justify-center">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t-2 border-border" />
+        </div>
+        <span className="relative bg-bw px-3 text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+          or with email
+        </span>
+      </div>
 
       <EmailLoginForm onMessage={setMsg} />
 

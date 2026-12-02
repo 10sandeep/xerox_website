@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans } from "next/font/google";
+import Script from "next/script";
 import { OrderProvider } from "@/lib/store/order-store";
 import { AuthGateProvider } from "@/components/auth/auth-gate";
 import { ScrollReveal } from "@/components/motion/reveal";
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </OrderProvider>
         <ScrollReveal />
         <Analytics />
+        <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
       </body>
     </html>
   );

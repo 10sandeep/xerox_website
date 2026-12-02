@@ -11,7 +11,7 @@ import { formatINR } from "@/lib/utils";
 export function useOrderEstimate() {
   const { files, location } = useOrder();
   const service = getServiceability(location);
-  return estimateOrder(files, service ? service.distanceKm : null);
+  return estimateOrder(files, service ? service.delivery : null);
 }
 
 export function OrderSummary({ children }: { children?: React.ReactNode }) {

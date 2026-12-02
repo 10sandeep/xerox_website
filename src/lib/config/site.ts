@@ -5,24 +5,23 @@ export const siteConfig = {
   description:
     "Upload documents and photos, choose your print preferences, and get high-quality prints delivered to your hostel, campus, or home.",
   contact: {
-    // TODO: replace with real business contact details before launch
-    email: "support@example.com",
-    phone: "+91 00000 00000",
-    address: "Placeholder address, Bhubaneswar, Odisha",
+    email: "support@printora.in",
+    phone: "+91 83389 13830",
+    address: "Bhubaneswar, Odisha",
     hours: "Mon–Sat, 8:00 AM – 10:00 PM",
   },
-  /** Used by the legal pages. TODO: replace every placeholder before launch. */
+  /** Used by the legal pages. */
   legal: {
-    entityName: "[Registered Company Name] Private Limited",
+    entityName: "Printora Services",
     cin: "[CIN]",
     gstin: "[GSTIN]",
-    registeredAddress: "[Registered office address], Bhubaneswar, Odisha, India",
+    registeredAddress: "Bhubaneswar, Odisha, India",
     jurisdiction: "Bhubaneswar, Odisha",
     lastUpdated: "10 November 2026",
     grievanceOfficer: {
-      name: "[Grievance Officer Name]",
-      email: "grievance@example.com",
-      phone: "+91 00000 00000",
+      name: "Printora Support",
+      email: "grievance@printora.in",
+      phone: "+91 83389 13830",
     },
     privacyEmail: "privacy@example.com",
   },

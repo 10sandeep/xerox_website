@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
@@ -26,7 +27,11 @@ export function PasswordInput(props: React.ComponentProps<typeof Input>) {
   );
 }
 
-export function EmailLoginForm({ onMessage }: { onMessage: (m: { variant: "error" | "info"; text: string } | null) => void }) {
+export function EmailLoginForm({ onMessage }: { onMessage: (m: { variant: "error" | "info" | "success"; text: string } | null) => void }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = searchParams.get("next") || "/order";
+
   const {
     register,
     handleSubmit,
@@ -40,8 +45,12 @@ export function EmailLoginForm({ onMessage }: { onMessage: (m: { variant: "error
       onSubmit={handleSubmit(async (v) => {
         onMessage(null);
         const res = await authService.signInWithEmail(v.email, v.password);
-        if (!res.ok) onMessage({ variant: "error", text: res.error });
-        // TODO(supabase): on success, router.push(redirectTo ?? "/order")
+        if (!res.ok) {
+          onMessage({ variant: "error", text: res.error });
+        } else {
+          onMessage({ variant: "success", text: "Logged in successfully!" });
+          router.push(next);
+        }
       })}
     >
       <Field label="Email" htmlFor="login-email" error={errors.email?.message}>

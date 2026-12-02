@@ -54,10 +54,17 @@ export function Coverage() {
               );
             })}
           </ul>
-          <p className="mt-6 text-xs text-muted-foreground">
-            Each zone covers about {partnerHubs[0].radiusKm} km around a partner hub. Zones shown are sample data for
-            the launch.
-          </p>
+          <div className="mt-6 grid gap-2 text-xs text-muted-foreground">
+            <p className="font-medium text-foreground">
+              • Centurion College Main Gate: <strong>Free Delivery (₹0)</strong>
+            </p>
+            <p className="font-medium text-foreground">
+              • In Jatani Area: <strong>₹50 Extra / Additional Delivery Charge</strong>
+            </p>
+            <p>
+              Each zone covers about {partnerHubs[0].radiusKm} km around a partner hub.
+            </p>
+          </div>
         </div>
         <div data-reveal="right" className="rounded-base border-2 border-border bg-bw p-4 shadow-shadow sm:p-5 lg:self-start">
           <LocationPicker value={place} onChange={setPlace} mapClassName="h-80 sm:h-[26rem]" />

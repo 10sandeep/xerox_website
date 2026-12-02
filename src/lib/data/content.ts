@@ -31,13 +31,13 @@ export interface Service {
 
 export const services: Service[] = [
   { title: "PDF Printing", description: "Crisp prints straight from your PDF, exact to the page.", from: "₹2 / page", href: "/pdf-printing", icon: FileText },
-  { title: "Colour Printing", description: "Vivid colour for charts, posters and presentations.", from: "₹10 / page", href: "/colour-printing", icon: Palette },
-  { title: "Black & White", description: "Sharp, economical prints for notes and handouts.", from: "₹2 / page", href: "/black-and-white-printing", icon: Printer },
-  { title: "Photo Printing", description: "Glossy or matte photo prints in 4×6, 5×7 and A4.", from: "₹15 / print", href: "/photo-printing", icon: Camera },
-  { title: "Project Reports", description: "Report printing with hard binding, ready to submit.", from: "₹150 binding", href: "/project-report-printing", icon: BookOpen },
-  { title: "Spiral Binding", description: "Durable spiral binding for manuals and records.", from: "₹40 / copy", href: "/project-report-printing", icon: Layers },
+  { title: "Colour Printing", description: "Vivid colour for charts, posters and presentations.", from: "₹6 single · ₹10 both sides", href: "/colour-printing", icon: Palette },
+  { title: "Black & White", description: "Sharp, economical prints for notes and handouts.", from: "₹2 single · ₹3 both sides", href: "/black-and-white-printing", icon: Printer },
+  { title: "Photo & Passport", description: "Passport size (₹50) & A4 Glossy prints (₹20), plus 4×6 & 5×7.", from: "₹15 – ₹50", href: "/photo-printing", icon: Camera },
+  { title: "Book Binding", description: "Report printing with durable hard book binding.", from: "₹150 / ₹160 / ₹170 / ₹190", href: "/project-report-printing", icon: BookOpen },
+  { title: "Spiral Binding", description: "Durable spiral binding for manuals and lab records.", from: "₹30 / ₹40 / ₹70 / ₹90", href: "/project-report-printing", icon: Layers },
+  { title: "Word / PDF Editing", description: "Formatting, text corrections & layout fixes before printing.", from: "₹20 / file", href: "/order", icon: NotebookPen },
   { title: "Bulk Printing", description: "Large volumes for clubs, events and departments.", from: "Custom quote", href: "/bulk-printing", icon: Files },
-  { title: "Assignment Printing", description: "Last-minute assignments, delivered before class.", from: "₹2 / page", href: "/assignment-printing", icon: NotebookPen },
 ];
 
 export interface Step {
@@ -126,9 +126,21 @@ export const faqs: { q: string; a: string }[] = [
 ];
 
 export const pricingHighlights = [
-  { label: "Black & White", price: "₹2", unit: "per side, A4", note: "₹1.50 per side when double-sided", icon: Printer },
-  { label: "Colour", price: "₹10", unit: "per side, A4", note: "₹9 per side when double-sided", icon: Palette },
-  { label: "Photo prints", price: "₹15", unit: "per 4×6 print", note: "5×7 ₹30 · A4 ₹60", icon: Camera },
+  { label: "Black & White", price: "₹2", unit: "single side, A4", note: "Both sides: ₹3 per sheet", icon: Printer },
+  { label: "Colour", price: "₹6", unit: "single side, A4", note: "Both sides: ₹10 per sheet", icon: Palette },
+  { label: "Photo & Glossy", price: "₹20", unit: "A4 Glossy print", note: "Passport Size Photo: ₹50", icon: Camera },
+] as const;
+
+export const fullRateList = [
+  { label: "Word File / PDF Editing", price: "₹20" },
+  { label: "Book Binding", price: "₹150 / ₹160 / ₹170 / ₹190" },
+  { label: "Spiral Binding", price: "₹30 / ₹40 / ₹70 / ₹90" },
+  { label: "Passport Size Photo", price: "₹50" },
+  { label: "A4 Glossy Print", price: "₹20" },
+  { label: "B&W (Single side)", price: "₹2" },
+  { label: "B&W Both Sides", price: "₹3" },
+  { label: "Color (Single side)", price: "₹6" },
+  { label: "Color Both Sides", price: "₹10" },
 ] as const;
 
 export const deliveryNote = { icon: Clock };

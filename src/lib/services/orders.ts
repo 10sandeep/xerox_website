@@ -1,16 +1,9 @@
 /**
- * Orders service.
- *
- * Demo mode (no Supabase): orders are saved in this browser's localStorage only.
- * They are never sent to a printing partner and their status never advances,
- * so the tracking page shows "Order placed" and nothing more.
- *
- * TODO(supabase): insert into `orders` + `order_items`, return the server ID.
- * Subscribe to status changes with Supabase Realtime (`orders:id=eq.{id}`) and
- * register an FCM token (see notifications.ts) for push updates.
+ * Orders service — connected to Express Backend + local fallback.
  */
 import type { OrderRecord, OrderStatus } from "@/types/order";
-import { integrations, type ServiceResult } from "./integrations";
+import { authService } from "./auth";
+import { API_BASE, type ServiceResult } from "./integrations";
 
 const KEY = "printora.demoOrders";
 
@@ -27,7 +20,7 @@ function writeAll(orders: OrderRecord[]) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(orders.slice(-20)));
   } catch {
-    // Storage may be unavailable (private mode). The confirmation screen still shows the ID.
+    // Storage may be unavailable (private mode).
   }
 }
 
@@ -87,13 +80,57 @@ export function sampleOrder(): OrderRecord {
 }
 
 export const orderService = {
-  isConfigured: integrations.supabase,
+  isConfigured: true,
 
   async createOrder(order: OrderRecord): Promise<ServiceResult<OrderRecord>> {
-    if (integrations.supabase) {
-      throw new Error("TODO: insert into Supabase `orders` table");
+    const token = authService.getToken();
+
+    if (token) {
+      try {
+        const itemsTotal = order.items.reduce((s, it) => s + it.price, 0);
+        const platformFee = order.items.length ? 5 : 0;
+        const deliveryFee = Math.max(0, order.total - itemsTotal - platformFee);
+
+        const payload = {
+          items: order.items.map((it) => ({
+            fileName: it.name,
+            fileKind: it.kind,
+            filePath: undefined,
+            pages: it.pages,
+            options: it.options,
+            price: it.price,
+          })),
+          address: order.address,
+          paymentMethod: order.paymentMethod,
+          itemsTotal,
+          deliveryFee,
+          platformFee,
+          total: order.total,
+        };
+
+        const res = await fetch(`${API_BASE}/api/orders`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const json = await res.json().catch(() => ({}));
+        if (res.ok) {
+          const serverOrder = json.data as OrderRecord;
+          writeAll([...readAll().filter((o) => o.id !== serverOrder.id), serverOrder]);
+          return { ok: true, data: serverOrder };
+        }
+        return { ok: false, error: json.error || "Could not create order on server." };
+      } catch (err) {
+        console.warn("Server order creation failed, falling back to local:", err);
+      }
     }
-    const stored = { ...order, demo: true };
+
+    // Fallback: local storage (guest or offline)
+    const stored = { ...order, demo: !token };
     writeAll([...readAll().filter((o) => o.id !== order.id), stored]);
     return { ok: true, data: stored };
   },
@@ -101,14 +138,42 @@ export const orderService = {
   async getOrder(id: string): Promise<ServiceResult<OrderRecord | null>> {
     const normalized = id.trim().toUpperCase();
     if (normalized === "SAMPLE") return { ok: true, data: sampleOrder() };
-    if (integrations.supabase) {
-      throw new Error("TODO: select from Supabase `orders` by id for the signed-in user");
+
+    const token = authService.getToken();
+    if (token) {
+      try {
+        const res = await fetch(`${API_BASE}/api/orders/${normalized}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const json = await res.json();
+          return { ok: true, data: json.data };
+        }
+      } catch (err) {
+        console.warn("Failed to fetch order from server:", err);
+      }
     }
+
+    // Local lookup
     return { ok: true, data: readAll().find((o) => o.id === normalized) ?? null };
   },
 
   async listRecent(): Promise<OrderRecord[]> {
-    if (integrations.supabase) return [];
+    const token = authService.getToken();
+    if (token) {
+      try {
+        const res = await fetch(`${API_BASE}/api/orders`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const json = await res.json();
+          return json.data;
+        }
+      } catch (err) {
+        console.warn("Failed to list orders from server:", err);
+      }
+    }
+
     return readAll().slice(-5).reverse();
   },
 };

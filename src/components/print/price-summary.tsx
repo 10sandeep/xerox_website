@@ -58,7 +58,9 @@ export function orderLines(est: OrderEstimate, itemsLabel = "Printing"): PriceLi
     {
       label: "Delivery",
       value: est.delivery ? est.delivery.fee : null,
-      detail: est.delivery ? `~${est.delivery.distanceKm} km from partner` : "Calculated at the next step",
+      detail: est.delivery
+        ? est.delivery.note ?? `~${est.delivery.distanceKm} km from partner`
+        : "Calculated at the next step",
     },
     { label: "Platform fee", value: est.platformFee },
   ];

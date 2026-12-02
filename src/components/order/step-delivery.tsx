@@ -5,8 +5,10 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, Home, Hotel, MapPin } from "lucide-react";
 import { Field, Input, Textarea } from "@/components/ui/input";
+import { Alert } from "@/components/ui/misc";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { LocationPicker, getServiceability } from "@/components/map/location-picker";
+import { CENTURION_MAIN_GATE } from "@/lib/data/coverage";
 import { addressSchema, type AddressFormValues } from "@/lib/validation/schemas";
 import { useOrder } from "@/lib/store/order-store";
 
@@ -52,7 +54,7 @@ export const StepDelivery = forwardRef<StepHandle>(function StepDelivery(_, ref)
         handleSubmit(
           (values) => {
             const parsed = addressSchema.parse(values);
-            const service = getServiceability({ lat: parsed.lat, lng: parsed.lng });
+            const service = getServiceability({ lat: parsed.lat, lng: parsed.lng, label: order.location?.label });
             if (!service?.inZone) {
               setError("lat", { message: "This location is outside our delivery zones. Pick a location inside a zone." });
               resolve(false);
@@ -76,10 +78,46 @@ export const StepDelivery = forwardRef<StepHandle>(function StepDelivery(_, ref)
         <p className="mt-1 text-muted-foreground">Where should we bring your prints?</p>
       </div>
 
+      <Alert variant="info" title="Delivery Charge Instructions">
+        <ul className="mt-1 grid gap-1 text-xs sm:text-sm">
+          <li>• <strong>Centurion College Main Gate:</strong> Delivery <strong>Free (₹0)</strong></li>
+          <li>• <strong>In Jatani Area:</strong> Delivery Charge <strong>₹50 Extra / Additional</strong></li>
+        </ul>
+      </Alert>
+
       <section className="grid gap-3" aria-labelledby="loc-heading">
-        <h2 id="loc-heading" className="font-sans text-sm font-semibold">
-          1. Pin your location
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="loc-heading" className="font-sans text-sm font-semibold">
+            1. Pin your location
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const p = { lat: CENTURION_MAIN_GATE.lat, lng: CENTURION_MAIN_GATE.lng, label: "Centurion College Main Gate, Jatani" };
+                order.setLocation(p);
+                setValue("lat", p.lat, { shouldValidate: true });
+                setValue("lng", p.lng, { shouldValidate: true });
+                setValue("locationType", "college");
+              }}
+              className="cursor-pointer rounded-full border-2 border-border bg-success-soft px-3 py-1 text-xs font-semibold hover:opacity-90"
+            >
+              Centurion College Main Gate (Free)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const p = { lat: 20.165, lng: 85.708, label: "Jatani Area, Khordha" };
+                order.setLocation(p);
+                setValue("lat", p.lat, { shouldValidate: true });
+                setValue("lng", p.lng, { shouldValidate: true });
+              }}
+              className="cursor-pointer rounded-full border-2 border-border bg-warning-soft px-3 py-1 text-xs font-semibold hover:opacity-90"
+            >
+              Jatani Area (+₹50 Extra)
+            </button>
+          </div>
+        </div>
         <LocationPicker
           value={order.location ?? (lat != null && lng != null ? { lat, lng } : null)}
           onChange={(p) => {

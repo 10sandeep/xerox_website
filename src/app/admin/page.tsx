@@ -1,0 +1,843 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, useTransition } from "react";
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  FileText,
+  IndianRupee,
+  Loader2,
+  LogOut,
+  MapPin,
+  Package,
+  Phone,
+  Printer,
+  RefreshCw,
+  Search,
+  Truck,
+  User,
+  X,
+  XCircle,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/misc";
+import { authService, type UserProfile } from "@/lib/services/auth";
+import { adminService, type AdminStats } from "@/lib/services/admin";
+import type { OrderRecord, OrderStatus } from "@/types/order";
+
+const STATUS_CONFIG: Record<
+  OrderStatus,
+  {
+    label: string;
+    variant: "default" | "outline" | "muted" | "success" | "warning" | "destructive";
+    icon: typeof Clock;
+    next?: { status: OrderStatus; label: string; action: string };
+  }
+> = {
+  placed: {
+    label: "Placed",
+    variant: "warning",
+    icon: Clock,
+    next: { status: "accepted", label: "Accept Order", action: "Accept" },
+  },
+  accepted: {
+    label: "Accepted",
+    variant: "default",
+    icon: CheckCircle2,
+    next: { status: "printing", label: "Start Printing", action: "Print" },
+  },
+  printing: {
+    label: "Printing",
+    variant: "default",
+    icon: Printer,
+    next: { status: "printed", label: "Mark Printed", action: "Done Printing" },
+  },
+  printed: {
+    label: "Printed & Packed",
+    variant: "muted",
+    icon: Package,
+    next: { status: "out_for_delivery", label: "Send for Delivery", action: "Dispatch" },
+  },
+  out_for_delivery: {
+    label: "Out for Delivery",
+    variant: "default",
+    icon: Truck,
+    next: { status: "delivered", label: "Mark Delivered", action: "Deliver" },
+  },
+  delivered: {
+    label: "Delivered",
+    variant: "success",
+    icon: Check,
+  },
+  cancelled: {
+    label: "Cancelled",
+    variant: "destructive",
+    icon: XCircle,
+  },
+};
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+export default function AdminPage() {
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Admin login form states
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  // Dashboard states
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [selectedStatus, setSelectedStatus] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+
+  // Check auth on mount
+  useEffect(() => {
+    const current = authService.getUser();
+    setUser(current);
+    setLoading(false);
+  }, []);
+
+  const isAdmin = user?.role === "admin";
+
+  // Fetch dashboard data
+  const loadDashboard = async () => {
+    if (!isAdmin) return;
+    setIsRefreshing(true);
+    try {
+      const [statsRes, ordersRes] = await Promise.all([
+        adminService.getStats(),
+        adminService.getOrders(selectedStatus === "all" ? undefined : selectedStatus),
+      ]);
+      if (statsRes.ok && statsRes.data) setStats(statsRes.data);
+      if (ordersRes.ok && ordersRes.data) setOrders(ordersRes.data);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isAdmin) {
+      loadDashboard();
+    }
+  }, [isAdmin, selectedStatus]);
+
+  // Handle Admin Login
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoggingIn(true);
+    setLoginError(null);
+
+    const res = await authService.signInWithEmail(adminEmail, adminPassword);
+    setIsLoggingIn(false);
+
+    if (!res.ok) {
+      setLoginError(res.error || "Login failed");
+      return;
+    }
+
+    if (res.data.user.role !== "admin") {
+      setLoginError("This account does not have Admin privileges.");
+      await authService.signOut();
+      return;
+    }
+
+    setUser(res.data.user);
+  };
+
+  // Status transition handler
+  const handleStatusChange = async (orderId: string, nextStatus: OrderStatus) => {
+    setActionError(null);
+    setActionSuccess(null);
+
+    const res = await adminService.updateStatus(orderId, nextStatus);
+    if (!res.ok) {
+      setActionError(res.error || "Failed to update status");
+      return;
+    }
+
+    setActionSuccess(`Order ${orderId} updated to ${STATUS_CONFIG[nextStatus].label}`);
+    // Update local state
+    startTransition(() => {
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o)));
+      if (selectedOrder?.id === orderId) {
+        setSelectedOrder((prev) => (prev ? { ...prev, status: nextStatus } : null));
+      }
+    });
+
+    // Refresh stats
+    loadDashboard();
+  };
+
+  // Filter orders by search query
+  const filteredOrders = orders.filter((o) => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase().trim();
+    return (
+      o.id.toLowerCase().includes(q) ||
+      o.address.fullName.toLowerCase().includes(q) ||
+      o.address.phone.includes(q) ||
+      o.address.pincode.includes(q) ||
+      o.items.some((i) => i.name.toLowerCase().includes(q))
+    );
+  });
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="size-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // If NOT Admin, render Admin Login Card
+  if (!isAdmin) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-[18px] border-2 border-border bg-bw p-6 shadow-shadow sm:p-8">
+          <div className="mb-6 flex items-center justify-between">
+            <span className="rounded-base border-2 border-border bg-main px-3 py-1 text-xs font-bold uppercase tracking-wider text-mtext shadow-sm">
+              Partner Hub
+            </span>
+            <Link href="/" className="text-sm font-semibold text-muted-foreground hover:text-text hover:underline">
+              ← Back to Site
+            </Link>
+          </div>
+
+          <h1 className="text-2xl font-bold font-heading">Admin Sign In</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Sign in with administrative credentials to manage printing orders and partner workflows.
+          </p>
+
+          {loginError && (
+            <div className="mt-4 flex items-center gap-2 rounded-base border-2 border-border bg-destructive-soft p-3 text-sm font-medium">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>{loginError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="mt-6 grid gap-4">
+            <div>
+              <label className="block text-sm font-semibold mb-1" htmlFor="admin-email">
+                Email
+              </label>
+              <input
+                id="admin-email"
+                type="email"
+                required
+                value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)}
+                placeholder="admin@printora.com"
+                className="w-full rounded-base border-2 border-border bg-bw px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold mb-1" htmlFor="admin-password">
+                Password
+              </label>
+              <input
+                id="admin-password"
+                type="password"
+                required
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full rounded-base border-2 border-border bg-bw px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main"
+              />
+            </div>
+
+            <Button type="submit" size="lg" className="w-full mt-2" disabled={isLoggingIn}>
+              {isLoggingIn && <Loader2 className="size-4 animate-spin" />}
+              Sign in to Dashboard
+            </Button>
+
+            <div className="mt-4 rounded-base border-2 border-dashed border-border p-3 bg-muted/30">
+              <p className="text-xs text-muted-foreground font-medium mb-2">⚡ Quick Dev Credentials:</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setAdminEmail("admin@printora.com");
+                  setAdminPassword("admin123");
+                }}
+                className="w-full rounded-base border-2 border-border bg-bw px-2 py-1.5 text-xs font-semibold hover:bg-main/20 text-left transition-colors"
+              >
+                Auto-fill: <code className="font-mono">admin@printora.com</code> / <code className="font-mono">admin123</code>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // Calculate active orders count
+  const activeOrdersCount =
+    (stats?.byStatus.placed || 0) +
+    (stats?.byStatus.accepted || 0) +
+    (stats?.byStatus.printing || 0) +
+    (stats?.byStatus.out_for_delivery || 0);
+
+  return (
+    <div className="min-h-screen pb-16">
+      {/* Top Admin Navbar */}
+      <header className="sticky top-0 z-40 border-b-2 border-border bg-bw/90 backdrop-blur-md px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link href="/" className="font-heading text-xl font-bold tracking-tight">
+              Printora<span className="text-primary">.</span>
+            </Link>
+            <span className="rounded-base border-2 border-border bg-main px-2.5 py-0.5 text-xs font-heading uppercase text-mtext shadow-sm">
+              Admin & Partner Hub
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={loadDashboard}
+              disabled={isRefreshing}
+              className="flex items-center gap-1.5 rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted neo-press"
+              title="Refresh dashboard"
+            >
+              <RefreshCw className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+
+            <Link
+              href="/"
+              target="_blank"
+              className="hidden sm:flex items-center gap-1 rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted"
+            >
+              View Store <ExternalLink className="size-3" />
+            </Link>
+
+            <div className="flex items-center gap-2 border-l-2 border-border pl-2 sm:pl-3">
+              <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                <User className="inline size-3.5 mr-1" />
+                {user.fullName || user.email}
+              </span>
+              <button
+                onClick={async () => {
+                  await authService.signOut();
+                  setUser(null);
+                }}
+                className="flex items-center gap-1 rounded-base border-2 border-border bg-destructive-soft px-2.5 py-1 text-xs font-semibold hover:bg-destructive/20 text-destructive"
+                title="Sign out of Admin"
+              >
+                <LogOut className="size-3.5" />
+                <span className="hidden sm:inline">Sign out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Container */}
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
+        {/* Toast alerts */}
+        {actionSuccess && (
+          <div className="mb-6 flex items-center justify-between rounded-base border-2 border-border bg-success-soft p-3.5 text-sm font-semibold shadow-shadow">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="size-5" />
+              <span>{actionSuccess}</span>
+            </div>
+            <button onClick={() => setActionSuccess(null)} className="cursor-pointer">
+              <X className="size-4" />
+            </button>
+          </div>
+        )}
+        {actionError && (
+          <div className="mb-6 flex items-center justify-between rounded-base border-2 border-border bg-destructive-soft p-3.5 text-sm font-semibold shadow-shadow">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="size-5" />
+              <span>{actionError}</span>
+            </div>
+            <button onClick={() => setActionError(null)} className="cursor-pointer">
+              <X className="size-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Overview Stats Cards */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+          <div className="rounded-[16px] border-2 border-border bg-bw p-4 sm:p-5 shadow-shadow">
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider">Total Revenue</span>
+              <div className="grid size-8 place-items-center rounded-base border-2 border-border bg-primary-soft">
+                <IndianRupee className="size-4 text-primary" />
+              </div>
+            </div>
+            <p className="mt-2 text-2xl sm:text-3xl font-bold font-heading">
+              ₹{stats ? stats.totalRevenue.toLocaleString("en-IN") : 0}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">Paid & COD completed</p>
+          </div>
+
+          <div className="rounded-[16px] border-2 border-border bg-bw p-4 sm:p-5 shadow-shadow">
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider">All Orders</span>
+              <div className="grid size-8 place-items-center rounded-base border-2 border-border bg-main">
+                <Package className="size-4 text-mtext" />
+              </div>
+            </div>
+            <p className="mt-2 text-2xl sm:text-3xl font-bold font-heading">{stats?.totalOrders ?? 0}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Lifetime volume</p>
+          </div>
+
+          <div className="rounded-[16px] border-2 border-border bg-bw p-4 sm:p-5 shadow-shadow">
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider">In Progress</span>
+              <div className="grid size-8 place-items-center rounded-base border-2 border-border bg-warning-soft">
+                <Printer className="size-4 text-warning" />
+              </div>
+            </div>
+            <p className="mt-2 text-2xl sm:text-3xl font-bold font-heading">{activeOrdersCount}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Needs print / delivery</p>
+          </div>
+
+          <div className="rounded-[16px] border-2 border-border bg-bw p-4 sm:p-5 shadow-shadow">
+            <div className="flex items-center justify-between text-muted-foreground">
+              <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider">Customers</span>
+              <div className="grid size-8 place-items-center rounded-base border-2 border-border bg-bw">
+                <User className="size-4 text-primary" />
+              </div>
+            </div>
+            <p className="mt-2 text-2xl sm:text-3xl font-bold font-heading">{stats?.totalUsers ?? 0}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Registered accounts</p>
+          </div>
+        </div>
+
+        {/* Orders Header & Search Controls */}
+        <div className="mt-8 rounded-[18px] border-2 border-border bg-bw p-4 sm:p-6 shadow-shadow">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-xl font-bold font-heading">Print Orders</h2>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                Manage incoming orders, advance statuses, and coordinate with delivery.
+              </p>
+            </div>
+
+            {/* Search Input */}
+            <div className="relative w-full sm:w-72">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder="Search ID, customer, phone..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full rounded-base border-2 border-border bg-bw pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-text"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Status Tabs Filter */}
+          <div className="mt-5 flex flex-wrap gap-1.5 border-b-2 border-border pb-4">
+            {[
+              { id: "all", label: "All", count: stats?.totalOrders ?? 0 },
+              { id: "placed", label: "Placed", count: stats?.byStatus.placed ?? 0 },
+              { id: "accepted", label: "Accepted", count: stats?.byStatus.accepted ?? 0 },
+              { id: "printing", label: "Printing", count: stats?.byStatus.printing ?? 0 },
+              { id: "printed", label: "Printed", count: stats?.byStatus.printed ?? 0 },
+              { id: "out_for_delivery", label: "Out for Delivery", count: stats?.byStatus.out_for_delivery ?? 0 },
+              { id: "delivered", label: "Delivered", count: stats?.byStatus.delivered ?? 0 },
+              { id: "cancelled", label: "Cancelled", count: stats?.byStatus.cancelled ?? 0 },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setSelectedStatus(tab.id)}
+                className={`flex items-center gap-1.5 rounded-full border-2 border-border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  selectedStatus === tab.id
+                    ? "bg-main text-mtext shadow-sm"
+                    : "bg-bw text-muted-foreground hover:bg-muted hover:text-text"
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="rounded-full bg-bw/80 px-1.5 py-0.2 text-[10px] text-text font-bold">
+                  {tab.count}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {/* Orders Table / Cards */}
+          <div className="mt-4">
+            {filteredOrders.length === 0 ? (
+              <div className="py-12 text-center">
+                <Package className="mx-auto size-10 text-muted-foreground opacity-50" />
+                <p className="mt-3 text-base font-semibold">No orders found</p>
+                <p className="text-xs text-muted-foreground">
+                  {searchQuery ? "Try clearing your search query" : "No orders under this status category"}
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y-2 divide-border">
+                {filteredOrders.map((order) => {
+                  const statusConf = STATUS_CONFIG[order.status] || STATUS_CONFIG.placed;
+                  const StatusIcon = statusConf.icon;
+                  const nextAction = statusConf.next;
+
+                  return (
+                    <div
+                      key={order.id}
+                      className="flex flex-col gap-3 py-4 transition-colors hover:bg-muted/20 lg:flex-row lg:items-center lg:justify-between"
+                    >
+                      {/* Left: ID & Customer */}
+                      <div className="grid gap-1 min-w-[220px]">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-sm font-bold">{order.id}</span>
+                          <Badge variant={statusConf.variant} className="gap-1 text-[11px]">
+                            <StatusIcon className="size-3" />
+                            {statusConf.label}
+                          </Badge>
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {formatDate(order.createdAt)}
+                        </div>
+                      </div>
+
+                      {/* Middle: Customer & Address */}
+                      <div className="grid gap-1 flex-1 text-sm">
+                        <div className="flex items-center gap-2 font-medium">
+                          <User className="size-3.5 text-muted-foreground" />
+                          <span>{order.address.fullName}</span>
+                          <a
+                            href={`tel:${order.address.phone}`}
+                            className="inline-flex items-center gap-1 text-xs text-primary hover:underline font-mono"
+                          >
+                            <Phone className="size-3" />
+                            {order.address.phone}
+                          </a>
+                        </div>
+                        <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                          <MapPin className="size-3.5 shrink-0 mt-0.5" />
+                          <span className="line-clamp-1">
+                            {order.address.addressLine} ({order.address.locationType}) · {order.address.pincode}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Middle-Right: Items & Total */}
+                      <div className="grid gap-1 text-sm min-w-[160px]">
+                        <div className="flex items-center gap-1.5 text-xs font-semibold">
+                          <FileText className="size-3.5 text-muted-foreground" />
+                          <span>
+                            {order.items.length} {order.items.length === 1 ? "file" : "files"} (
+                            {order.items.reduce((acc, it) => acc + (it.pages || 0), 0)} pages)
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-base font-bold font-heading">₹{order.total}</span>
+                          <span
+                            className={`rounded-sm px-1.5 py-0.5 text-[10px] uppercase font-bold ${
+                              order.paymentStatus === "paid"
+                                ? "bg-success-soft text-text"
+                                : order.paymentMethod === "cod"
+                                ? "bg-primary-soft text-text"
+                                : "bg-warning-soft text-text"
+                            }`}
+                          >
+                            {order.paymentMethod.toUpperCase()} · {order.paymentStatus}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Right: Actions */}
+                      <div className="flex items-center gap-2 pt-2 lg:pt-0">
+                        {nextAction && (
+                          <Button
+                            size="sm"
+                            className="text-xs h-8"
+                            onClick={() => handleStatusChange(order.id, nextAction.status)}
+                          >
+                            {nextAction.action}
+                          </Button>
+                        )}
+
+                        <button
+                          onClick={() => setSelectedOrder(order)}
+                          className="rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted neo-press cursor-pointer"
+                        >
+                          View Details
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </main>
+
+      {/* Order Details Modal */}
+      {selectedOrder && (
+        <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-overlay/60 backdrop-blur-sm overflow-y-auto">
+          <div className="relative my-8 w-full max-w-2xl rounded-[18px] border-2 border-border bg-bw p-6 shadow-shadow sm:p-8">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b-2 border-border pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xl font-bold font-heading">Order {selectedOrder.id}</h3>
+                  <Badge variant={STATUS_CONFIG[selectedOrder.status]?.variant || "default"}>
+                    {STATUS_CONFIG[selectedOrder.status]?.label}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Placed on {formatDate(selectedOrder.createdAt)}
+                </p>
+              </div>
+
+              <button
+                onClick={() => setSelectedOrder(null)}
+                className="grid size-8 place-items-center rounded-base border-2 border-transparent hover:border-border cursor-pointer"
+                aria-label="Close dialog"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+
+            <div className="mt-6 space-y-6 max-h-[70vh] overflow-y-auto pr-2">
+              {/* Status Advancement Actions */}
+              <div className="rounded-base border-2 border-border bg-muted/30 p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                  Workflow Status Actions
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {STATUS_CONFIG[selectedOrder.status]?.next && (
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        handleStatusChange(
+                          selectedOrder.id,
+                          STATUS_CONFIG[selectedOrder.status]!.next!.status
+                        )
+                      }
+                    >
+                      Advance to: {STATUS_CONFIG[selectedOrder.status]!.next!.label}
+                    </Button>
+                  )}
+
+                  {selectedOrder.status !== "delivered" && selectedOrder.status !== "cancelled" && (
+                    <button
+                      onClick={() => {
+                        if (confirm(`Are you sure you want to cancel order ${selectedOrder.id}?`)) {
+                          handleStatusChange(selectedOrder.id, "cancelled");
+                        }
+                      }}
+                      className="rounded-base border-2 border-border bg-destructive-soft px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/20 cursor-pointer"
+                    >
+                      Cancel Order
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Customer & Delivery Information */}
+              <div>
+                <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                  Customer & Delivery Details
+                </h4>
+                <div className="rounded-base border-2 border-border bg-bw p-4 space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Name:</span>
+                    <span className="font-semibold">{selectedOrder.address.fullName}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Phone:</span>
+                    <a
+                      href={`tel:${selectedOrder.address.phone}`}
+                      className="font-mono text-primary font-semibold hover:underline"
+                    >
+                      {selectedOrder.address.phone}
+                    </a>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Location Type:</span>
+                    <span className="capitalize">{selectedOrder.address.locationType}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Address:</span>
+                    <span className="text-right max-w-xs">{selectedOrder.address.addressLine}</span>
+                  </div>
+                  {selectedOrder.address.landmark && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Landmark:</span>
+                      <span>{selectedOrder.address.landmark}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Pincode:</span>
+                    <span className="font-mono font-semibold">{selectedOrder.address.pincode}</span>
+                  </div>
+                  {selectedOrder.address.instructions && (
+                    <div className="pt-2 border-t border-border/50 text-xs">
+                      <span className="font-semibold text-muted-foreground">Delivery Instructions:</span>{" "}
+                      <span>{selectedOrder.address.instructions}</span>
+                    </div>
+                  )}
+                  <div className="pt-2 border-t border-border flex justify-end">
+                    <a
+                      href={`https://www.google.com/maps?q=${selectedOrder.address.lat},${selectedOrder.address.lng}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-primary font-semibold hover:underline"
+                    >
+                      <MapPin className="size-3.5" /> View on Google Maps
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* Document Print Items */}
+              <div>
+                <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                  Print Items ({selectedOrder.items.length})
+                </h4>
+                <div className="space-y-3">
+                  {selectedOrder.items.map((item, idx) => (
+                    <div key={idx} className="rounded-base border-2 border-border bg-bw p-4">
+                      <div className="flex items-center justify-between font-semibold">
+                        <span className="truncate pr-2 font-mono text-sm">{item.name}</span>
+                        <span className="text-primary font-bold">₹{item.price}</span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-3">
+                        <div>
+                          <span className="block font-medium text-text">Type:</span>
+                          <span className="capitalize">{item.options.type}</span>
+                        </div>
+                        {item.options.type === "document" ? (
+                          <>
+                            <div>
+                              <span className="block font-medium text-text">Color:</span>
+                              <span>{item.options.colorMode === "bw" ? "Black & White" : "Color"}</span>
+                            </div>
+                            <div>
+                              <span className="block font-medium text-text">Sides:</span>
+                              <span className="capitalize">{item.options.sides} sided</span>
+                            </div>
+                            <div>
+                              <span className="block font-medium text-text">Paper Size:</span>
+                              <span>{item.options.paperSize}</span>
+                            </div>
+                            <div>
+                              <span className="block font-medium text-text">Binding:</span>
+                              <span className="capitalize">{item.options.binding}</span>
+                            </div>
+                            <div>
+                              <span className="block font-medium text-text">Copies:</span>
+                              <span>{item.options.copies}</span>
+                            </div>
+                            <div>
+                              <span className="block font-medium text-text">Pages:</span>
+                              <span>
+                                {item.pages} pages {item.options.pageRange ? `(${item.options.pageRange})` : ""}
+                              </span>
+                            </div>
+                            {item.options.editing && (
+                              <div>
+                                <span className="block font-medium text-text">Editing:</span>
+                                <span className="font-semibold text-primary">Word/PDF Editing (+₹20)</span>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <div>
+                              <span className="block font-medium text-text">Size:</span>
+                              <span>{item.options.photoSize}</span>
+                            </div>
+                            <div>
+                              <span className="block font-medium text-text">Finish:</span>
+                              <span className="capitalize">{item.options.finish}</span>
+                            </div>
+                            <div>
+                              <span className="block font-medium text-text">Copies:</span>
+                              <span>{item.options.copies}</span>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Payment Summary */}
+              <div>
+                <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                  Payment Details
+                </h4>
+                <div className="rounded-base border-2 border-border bg-bw p-4 space-y-1.5 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Payment Method:</span>
+                    <span className="font-semibold uppercase">{selectedOrder.paymentMethod}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Payment Status:</span>
+                    <span className="font-bold capitalize">{selectedOrder.paymentStatus}</span>
+                  </div>
+                  <div className="flex justify-between pt-2 border-t border-border font-bold text-base">
+                    <span>Total Amount:</span>
+                    <span className="text-primary font-heading">₹{selectedOrder.total}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Order Status History Timeline */}
+              <div>
+                <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3">
+                  Status History Timeline
+                </h4>
+                <div className="rounded-base border-2 border-border bg-bw p-4">
+                  <ol className="relative border-l-2 border-border ml-2 space-y-4">
+                    {selectedOrder.statusHistory.map((h, i) => (
+                      <li key={i} className="ml-4">
+                        <div className="absolute -left-1.5 mt-1.5 size-3 rounded-full border-2 border-border bg-main" />
+                        <p className="text-sm font-bold capitalize">
+                          {STATUS_CONFIG[h.status]?.label || h.status}
+                        </p>
+                        <time className="text-xs text-muted-foreground">{formatDate(h.at)}</time>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end border-t-2 border-border pt-4">
+              <Button variant="outline" size="sm" onClick={() => setSelectedOrder(null)}>
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -5,8 +5,13 @@
  */
 const env = (v: string | undefined) => Boolean(v && v.trim().length > 0);
 
+/** Empty string ("") uses same-origin `/api/*` behind Nginx; undefined falls back to local dev API. */
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+
 export const integrations = {
   supabase: env(process.env.NEXT_PUBLIC_SUPABASE_URL) && env(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+  backend: true,
+  firebase: env(process.env.NEXT_PUBLIC_FIREBASE_API_KEY),
   googleMaps: env(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY),
   payments:
     (process.env.NEXT_PUBLIC_PAYMENT_PROVIDER === "cashfree" && env(process.env.NEXT_PUBLIC_CASHFREE_APP_ID)) ||

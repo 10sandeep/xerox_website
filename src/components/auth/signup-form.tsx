@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
@@ -11,8 +12,13 @@ import { Alert } from "@/components/ui/misc";
 import { authService } from "@/lib/services/auth";
 import { signupSchema, type SignupValues } from "@/lib/validation/schemas";
 import { PasswordInput } from "./email-login-form";
+import { GoogleSignInButton } from "./google-sign-in-button";
 
 export function SignupForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = searchParams.get("next") || "/order";
+
   const [msg, setMsg] = useState<{ variant: "error" | "info" | "success"; text: string } | null>(null);
   const {
     register,
@@ -27,8 +33,18 @@ export function SignupForm() {
         <p className="mt-2 text-muted-foreground">Save addresses, reorder in one tap, and track every print.</p>
       </div>
 
-
       {msg && <Alert variant={msg.variant}>{msg.text}</Alert>}
+
+      <GoogleSignInButton onMessage={setMsg} text="Sign up with Google" />
+
+      <div className="relative flex items-center justify-center">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t-2 border-border" />
+        </div>
+        <span className="relative bg-bw px-3 text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+          or with email
+        </span>
+      </div>
 
       <form
         noValidate
@@ -43,8 +59,12 @@ export function SignupForm() {
             college: v.college,
             password: v.password,
           });
-          if (!res.ok) setMsg({ variant: "error", text: res.error });
-          else setMsg({ variant: "success", text: "Account created. Check your email to verify your address." });
+          if (!res.ok) {
+            setMsg({ variant: "error", text: res.error });
+          } else {
+            setMsg({ variant: "success", text: "Account created! Taking you in..." });
+            router.push(next);
+          }
         })}
       >
         <Field label="Full name" htmlFor="su-name" error={errors.fullName?.message}>

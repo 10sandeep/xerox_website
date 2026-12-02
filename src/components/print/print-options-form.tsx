@@ -6,7 +6,7 @@ import { ChoiceGroup } from "@/components/ui/choice-group";
 import { NumberStepper } from "@/components/ui/number-stepper";
 import { Label } from "@/components/ui/input";
 import { parsePageRange } from "@/lib/page-range";
-import { bindingRules, bindingUnavailableReason, estimateFile, rateCard } from "@/lib/pricing";
+import { bindingPrice, bindingRules, bindingUnavailableReason, estimateFile, rateCard } from "@/lib/pricing";
 import { cn, formatINR } from "@/lib/utils";
 import type { Binding, DocumentPrintOptions, PhotoPrintOptions, PrintOptions, UploadedFile } from "@/types/order";
 
@@ -93,8 +93,8 @@ function DocumentOptions({
           value={o.colorMode}
           onChange={(colorMode) => onChange({ colorMode })}
           options={[
-            { value: "bw", label: "Black & White", description: `${formatINR(rate.bw[o.paperSize].single)} / side` },
-            { value: "color", label: "Colour", description: `${formatINR(rate.color[o.paperSize].single)} / side` },
+            { value: "bw", label: "Black & White", description: `${formatINR(rate.bw[o.paperSize].single)} single · ${formatINR(rate.bw[o.paperSize].double * 2)} both sides` },
+            { value: "color", label: "Colour", description: `${formatINR(rate.color[o.paperSize].single)} single · ${formatINR(rate.color[o.paperSize].double * 2)} both sides` },
           ]}
         />
       </Row>
@@ -172,10 +172,21 @@ function DocumentOptions({
           onChange={(binding) => onChange({ binding })}
           options={(Object.keys(bindingRules) as Binding[]).map((b) => {
             const reason = selected ? bindingUnavailableReason(b, selected, o) : b === "none" ? null : "Select pages first";
+            const sheets = o.sides === "double" ? Math.ceil(selected / 2) : selected;
+            const desc =
+              b === "none"
+                ? "Loose sheets"
+                : selected > 0
+                  ? `+${formatINR(bindingPrice(b, sheets))} / copy`
+                  : b === "spiral"
+                    ? "₹30 / ₹40 / ₹70 / ₹90"
+                    : b === "hard"
+                      ? "₹150 / ₹160 / ₹170 / ₹190"
+                      : `+${formatINR(rateCard.binding[b])} / copy`;
             return {
               value: b,
               label: bindingRules[b].label,
-              description: b === "none" ? "Loose sheets" : `+${formatINR(rateCard.binding[b])} / copy`,
+              description: desc,
               icon: bindingIcons[b],
               disabled: reason !== null && o.binding !== b,
               disabledReason: reason ?? undefined,
@@ -188,6 +199,19 @@ function DocumentOptions({
           </p>
         )}
       </Row>
+
+      <label className="flex cursor-pointer items-start gap-3 rounded-lg border-2 border-border bg-muted/30 p-3.5 text-sm hover:bg-primary-soft/40">
+        <input
+          type="checkbox"
+          checked={Boolean(o.editing)}
+          onChange={(e) => onChange({ editing: e.target.checked })}
+          className="mt-0.5 size-4 accent-primary"
+        />
+        <span className="flex-1">
+          <span className="font-semibold">Word File / PDF Editing (+{formatINR(rateCard.editingFee)})</span>
+          <span className="block text-xs text-muted-foreground">Formatting, text edits, or layout adjustments before printing.</span>
+        </span>
+      </label>
     </>
   );
 }
@@ -207,13 +231,14 @@ function PhotoOptions({
         <ChoiceGroup
           name={`${uid}-psize`}
           ariaLabel="Photo size"
-          columns={3}
+          columns={4}
           value={o.photoSize}
           onChange={(photoSize) => onChange({ photoSize })}
           options={[
+            { value: "passport", label: "Passport", description: formatINR(rateCard.photo.passport) },
+            { value: "A4", label: "A4 Glossy", description: formatINR(rateCard.photo.A4) },
             { value: "4x6", label: "4×6 in", description: formatINR(rateCard.photo["4x6"]) },
             { value: "5x7", label: "5×7 in", description: formatINR(rateCard.photo["5x7"]) },
-            { value: "A4", label: "A4", description: formatINR(rateCard.photo.A4) },
           ]}
         />
       </Row>
@@ -252,5 +277,6 @@ export function describeOptions(file: UploadedFile): string {
     `${o.copies} ${o.copies === 1 ? "copy" : "copies"}`,
   ];
   if (o.binding !== "none" && est.bindingCost > 0) parts.push(bindingRules[o.binding].label);
+  if (o.editing) parts.push("Word/PDF Editing");
   return parts.join(" · ");
 }

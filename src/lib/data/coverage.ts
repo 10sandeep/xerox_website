@@ -34,7 +34,10 @@ export const REGION = {
   viewbox: "81.38,22.57,87.53,17.78",
 } as const;
 
+export const CENTURION_MAIN_GATE: LatLng = { lat: 20.1753, lng: 85.7061 };
+
 export const partnerHubs: PartnerHub[] = [
+  { id: "hub-bbsr-jatani", name: "Partner hub · Jatani (Centurion College)", city: "Bhubaneswar", area: "Jatani · Centurion Gate", lat: 20.1753, lng: 85.7061, radiusKm: 8 },
   { id: "hub-bbsr-patia", name: "Partner hub · Bhubaneswar (Patia)", city: "Bhubaneswar", area: "Patia", lat: 20.348, lng: 85.82, radiusKm: 8 },
   { id: "hub-bbsr-sahid", name: "Partner hub · Bhubaneswar (Saheed Nagar)", city: "Bhubaneswar", area: "Saheed Nagar", lat: 20.29, lng: 85.845, radiusKm: 8 },
   { id: "hub-bbsr-khandagiri", name: "Partner hub · Bhubaneswar (Khandagiri)", city: "Bhubaneswar", area: "Khandagiri", lat: 20.26, lng: 85.785, radiusKm: 8 },
@@ -61,6 +64,8 @@ export function hubBounds(padDeg = 0.12): [[number, number], [number, number]] {
 }
 
 export const samplePlaces: SamplePlace[] = [
+  { id: "p-centurion", label: "Centurion College Main Gate, Jatani", detail: "Free Delivery (₹0)", type: "college", lat: 20.1753, lng: 85.7061 },
+  { id: "p-jatani", label: "Jatani Area, Khordha", detail: "₹50 Extra / Additional Delivery Charge", type: "other", lat: 20.165, lng: 85.708 },
   { id: "p1", label: "Patia, Bhubaneswar", detail: "College & hostel area", type: "college", lat: 20.353, lng: 85.819 },
   { id: "p2", label: "Chandrasekharpur, Bhubaneswar", detail: "Hostels & PGs", type: "hostel", lat: 20.325, lng: 85.816 },
   { id: "p3", label: "Saheed Nagar, Bhubaneswar", detail: "Residential & coaching hub", type: "home", lat: 20.29, lng: 85.845 },

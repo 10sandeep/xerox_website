@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Menu, X } from "lucide-react";
+import { ChevronRight, LogOut, Menu, User, X } from "lucide-react";
 import { siteConfig } from "@/lib/config/site";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { OrderLink } from "@/components/auth/auth-gate";
+import { authService, type UserProfile } from "@/lib/services/auth";
 
 /** Primary CTA: pill button with a round arrow badge at the end. */
 function OrderCta({ className, compact = false }: { className?: string; compact?: boolean }) {
@@ -37,10 +38,22 @@ function OrderCta({ className, compact = false }: { className?: string; compact?
 export function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [user, setUser] = useState<UserProfile | null>(null);
   const pathname = usePathname();
   const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setOpen(false), [pathname]);
+
+  useEffect(() => {
+    const update = () => setUser(authService.getUser());
+    update();
+    window.addEventListener("auth-changed", update);
+    window.addEventListener("storage", update);
+    return () => {
+      window.removeEventListener("auth-changed", update);
+      window.removeEventListener("storage", update);
+    };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -135,12 +148,30 @@ export function Navbar() {
 
           {/* Right side */}
           <div className="flex items-center justify-end gap-2 sm:gap-3">
-            <Link
-              href="/login"
-              className="hidden rounded-full px-3 py-2 text-[15px] font-medium text-muted-foreground transition-colors hover:text-text lg:inline-flex"
-            >
-              Log in
-            </Link>
+            {user ? (
+              <div className="hidden items-center gap-2 lg:flex">
+                <span className="flex items-center gap-1.5 rounded-full border-2 border-border bg-bw px-3 py-1.5 text-sm font-medium">
+                  <User className="size-4 text-primary" />
+                  <span className="max-w-[120px] truncate">{user.fullName || user.email.split("@")[0]}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => authService.signOut()}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className="grid size-9 cursor-pointer place-items-center rounded-full border-2 border-transparent text-muted-foreground hover:border-border hover:bg-bw hover:text-text"
+                >
+                  <LogOut className="size-4" />
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="hidden rounded-full px-3 py-2 text-[15px] font-medium text-muted-foreground transition-colors hover:text-text lg:inline-flex"
+              >
+                Log in
+              </Link>
+            )}
             <OrderCta className="hidden sm:inline-flex" />
             <OrderCta compact className="sm:hidden" />
             <button
@@ -182,19 +213,42 @@ export function Navbar() {
                 </Link>
               ))}
             </nav>
-            <div className="mt-3 grid grid-cols-2 gap-2 border-t-2 border-border pt-3">
-              <Link
-                href="/login"
-                className="grid h-11 place-items-center rounded-[12px] border-2 border-border bg-bw text-sm font-heading neo-press"
-              >
-                Log in
-              </Link>
-              <Link
-                href="/signup"
-                className="grid h-11 place-items-center rounded-[12px] border-2 border-border bg-primary-soft text-sm font-heading neo-press"
-              >
-                Sign up
-              </Link>
+            <div className="mt-3 border-t-2 border-border pt-3">
+              {user ? (
+                <div className="flex items-center justify-between rounded-[12px] border-2 border-border bg-muted/40 p-3">
+                  <div className="flex items-center gap-2 truncate">
+                    <User className="size-4 shrink-0 text-primary" />
+                    <span className="truncate text-sm font-medium">{user.fullName || user.email}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      authService.signOut();
+                      setOpen(false);
+                    }}
+                    className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-destructive hover:bg-destructive-soft"
+                  >
+                    <LogOut className="size-3.5" /> Sign out
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setOpen(false)}
+                    className="grid h-11 place-items-center rounded-[12px] border-2 border-border bg-bw text-sm font-heading neo-press"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    href="/signup"
+                    onClick={() => setOpen(false)}
+                    className="grid h-11 place-items-center rounded-[12px] border-2 border-border bg-primary-soft text-sm font-heading neo-press"
+                  >
+                    Sign up
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         )}

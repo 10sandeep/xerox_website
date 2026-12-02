@@ -14,19 +14,39 @@ import { parsePageRange } from "./page-range";
  */
 export const rateCard = {
   perSide: {
+    // B&W: ₹2 single, ₹3 both sides (₹1.50/side)
     bw: { A4: { single: 2, double: 1.5 }, A3: { single: 5, double: 4 } },
-    color: { A4: { single: 10, double: 9 }, A3: { single: 22, double: 20 } },
+    // Colour: ₹6 single, ₹10 both sides (₹5/side)
+    color: { A4: { single: 6, double: 5 }, A3: { single: 12, double: 10 } },
   },
   binding: {
     none: 0,
     staple: 5,
-    spiral: 40,
+    spiral: 30,
     hard: 150,
   } satisfies Record<Binding, number>,
+  bindingTiers: {
+    // Spiral binding: ₹30 / ₹40 / ₹70 / ₹90 depending on sheet count
+    spiral: [
+      { maxSheets: 50, price: 30 },
+      { maxSheets: 100, price: 40 },
+      { maxSheets: 200, price: 70 },
+      { maxSheets: 300, price: 90 },
+    ],
+    // Book binding: ₹150 / ₹160 / ₹170 / ₹190 depending on sheet count
+    hard: [
+      { maxSheets: 100, price: 150 },
+      { maxSheets: 200, price: 160 },
+      { maxSheets: 300, price: 170 },
+      { maxSheets: 400, price: 190 },
+    ],
+  },
+  editingFee: 20,
   photo: {
+    passport: 50,
     "4x6": 15,
     "5x7": 30,
-    A4: 60,
+    A4: 20,
   } satisfies Record<PhotoSize, number>,
   photoMatteSurcharge: 2,
   delivery: {
@@ -34,6 +54,7 @@ export const rateCard = {
     includedKm: 3,
     perKm: 6,
     maxKm: 8,
+    jataniExtraFee: 50,
   },
   platformFee: 5,
 } as const;
@@ -44,9 +65,19 @@ export const bindingRules: Record<
 > = {
   none: { label: "No binding", description: "Loose sheets", minPages: 1, maxSheets: Infinity, a4Only: false },
   staple: { label: "Staple", description: "Up to 50 sheets", minPages: 2, maxSheets: 50, a4Only: false },
-  spiral: { label: "Spiral", description: "10 to 300 sheets", minPages: 10, maxSheets: 300, a4Only: false },
-  hard: { label: "Hard bound", description: "Reports, A4 only", minPages: 20, maxSheets: 400, a4Only: true },
+  spiral: { label: "Spiral binding", description: "10 to 300 sheets (₹30–₹90)", minPages: 10, maxSheets: 300, a4Only: false },
+  hard: { label: "Book binding", description: "A4, ₹150–₹190", minPages: 20, maxSheets: 400, a4Only: true },
 };
+
+/** Compute binding price per copy based on binding type and sheet count. */
+export function bindingPrice(binding: Binding, sheets: number): number {
+  if (binding === "spiral" || binding === "hard") {
+    const tiers = rateCard.bindingTiers[binding];
+    const match = tiers.find((t) => sheets <= t.maxSheets);
+    return match ? match.price : tiers[tiers.length - 1].price;
+  }
+  return rateCard.binding[binding];
+}
 
 /** Returns null if this binding is allowed, otherwise the reason it isn't. */
 export function bindingUnavailableReason(
@@ -91,8 +122,9 @@ export function estimateDocument(totalPages: number, o: DocumentPrintOptions): L
   const copies = Math.max(1, o.copies || 1);
   const printCost = pages * perSide * copies;
   const bindingAllowed = bindingUnavailableReason(o.binding, pages, o) === null;
-  const bindingCost = bindingAllowed ? rateCard.binding[o.binding] * copies : 0;
-  return { pages, sheets, printCost, bindingCost, total: printCost + bindingCost, valid: true };
+  const bindingCost = bindingAllowed ? bindingPrice(o.binding, sheets) * copies : 0;
+  const editingCost = o.editing ? rateCard.editingFee : 0;
+  return { pages, sheets, printCost, bindingCost, total: printCost + bindingCost + editingCost, valid: true };
 }
 
 export function estimatePhoto(o: PhotoPrintOptions): LineEstimate {
@@ -113,17 +145,40 @@ export function estimateFile(f: UploadedFile): LineEstimate {
   return estimateOptions(f.pageCount, f.options);
 }
 
+export type DeliveryZone = "centurion_gate" | "jatani" | "standard";
+
 export interface DeliveryEstimate {
   distanceKm: number;
   fee: number;
   serviceable: boolean;
+  zone?: DeliveryZone;
+  note?: string;
 }
 
-export function estimateDelivery(distanceKm: number): DeliveryEstimate {
+export function estimateDelivery(distanceKm: number, zone: DeliveryZone = "standard"): DeliveryEstimate {
   const d = rateCard.delivery;
+  if (zone === "centurion_gate") {
+    return {
+      distanceKm,
+      fee: 0,
+      serviceable: true,
+      zone,
+      note: "Centurion College Main Gate · Free Delivery",
+    };
+  }
   const serviceable = distanceKm <= d.maxKm;
   const extraKm = Math.max(0, Math.ceil(distanceKm - d.includedKm));
-  return { distanceKm, fee: d.baseFee + extraKm * d.perKm, serviceable };
+  const base = d.baseFee + extraKm * d.perKm;
+  if (zone === "jatani") {
+    return {
+      distanceKm,
+      fee: base + d.jataniExtraFee,
+      serviceable,
+      zone,
+      note: `Jatani Area · +₹${d.jataniExtraFee} Extra/Additional`,
+    };
+  }
+  return { distanceKm, fee: base, serviceable, zone };
 }
 
 export interface OrderEstimate {
@@ -133,9 +188,17 @@ export interface OrderEstimate {
   total: number;
 }
 
-export function estimateOrder(files: UploadedFile[], distanceKm: number | null): OrderEstimate {
+export function estimateOrder(
+  files: UploadedFile[],
+  distanceOrDelivery: number | DeliveryEstimate | null,
+): OrderEstimate {
   const itemsTotal = files.reduce((sum, f) => sum + estimateFile(f).total, 0);
-  const delivery = distanceKm == null ? null : estimateDelivery(distanceKm);
+  const delivery =
+    distanceOrDelivery == null
+      ? null
+      : typeof distanceOrDelivery === "number"
+        ? estimateDelivery(distanceOrDelivery)
+        : distanceOrDelivery;
   const platformFee = files.length ? rateCard.platformFee : 0;
   return {
     itemsTotal,

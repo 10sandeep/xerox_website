@@ -4,7 +4,7 @@ export type ColorMode = "bw" | "color";
 export type Sides = "single" | "double";
 export type PaperSize = "A4" | "A3";
 export type Binding = "none" | "staple" | "spiral" | "hard";
-export type PhotoSize = "4x6" | "5x7" | "A4";
+export type PhotoSize = "passport" | "4x6" | "5x7" | "A4";
 export type PhotoFinish = "glossy" | "matte";
 
 export interface DocumentPrintOptions {
@@ -16,6 +16,8 @@ export interface DocumentPrintOptions {
   /** Empty string = all pages. Otherwise e.g. "1-5, 8, 10-12". */
   pageRange: string;
   binding: Binding;
+  /** Optional Word / PDF file editing service (+₹20). */
+  editing?: boolean;
 }
 
 export interface PhotoPrintOptions {

@@ -4,8 +4,8 @@ import dynamic from "next/dynamic";
 import { useEffect, useId, useRef, useState } from "react";
 import { CheckCircle2, Loader2, LocateFixed, MapPin, Search, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { nearestHub, type LatLng } from "@/lib/data/coverage";
-import { estimateDelivery } from "@/lib/pricing";
+import { CENTURION_MAIN_GATE, haversineKm, nearestHub, type LatLng } from "@/lib/data/coverage";
+import { estimateDelivery, type DeliveryZone } from "@/lib/pricing";
 import { searchPlaces, type PlaceResult } from "@/lib/services/geocoding";
 import { cn, formatINR } from "@/lib/utils";
 
@@ -24,10 +24,20 @@ export interface PickedPlace extends LatLng {
   label?: string;
 }
 
-export function getServiceability(p: LatLng | null) {
+export function getServiceability(p: PickedPlace | null) {
   if (!p) return null;
   const n = nearestHub(p);
-  return { ...n, delivery: estimateDelivery(n.distanceKm) };
+  const gateKm = haversineKm(p, CENTURION_MAIN_GATE);
+  const lbl = (p.label ?? "").toLowerCase();
+
+  let zone: DeliveryZone = "standard";
+  if (lbl.includes("centurion") || (gateKm <= 0.6 && !lbl.includes("jatani") && !lbl.includes("jatni"))) {
+    zone = "centurion_gate";
+  } else if (lbl.includes("jatani") || lbl.includes("jatni") || n.hub.id === "hub-bbsr-jatani") {
+    zone = "jatani";
+  }
+
+  return { ...n, zone, delivery: estimateDelivery(n.distanceKm, zone) };
 }
 
 export function LocationPicker({
@@ -223,7 +233,14 @@ export function LocationPicker({
             </p>
             <p className="text-muted-foreground">
               Nearest: {service.hub.area} partner · ~{service.distanceKm} km
-              {service.inZone && showDeliveryFee && <> · Delivery {formatINR(service.delivery.fee)}</>}
+              {service.inZone && showDeliveryFee && (
+                <>
+                  {" · "}
+                  {service.delivery.fee === 0
+                    ? "Delivery Free (Centurion College Main Gate)"
+                    : `Delivery ${formatINR(service.delivery.fee)}${service.zone === "jatani" ? " (includes ₹50 Jatani area extra)" : ""}`}
+                </>
+              )}
             </p>
           </div>
         </div>

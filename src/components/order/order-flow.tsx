@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { getServiceability } from "@/components/map/location-picker";
 import { estimateFile } from "@/lib/pricing";
 import { generateOrderId, orderService } from "@/lib/services/orders";
+import { authService } from "@/lib/services/auth";
 import { paymentMethods, paymentService } from "@/lib/services/payments";
 import { storageService } from "@/lib/services/storage";
 import { useOrder } from "@/lib/store/order-store";
@@ -31,6 +32,7 @@ export function OrderFlow() {
   const est = useOrderEstimate();
   const deliveryRef = useRef<StepHandle>(null);
   const topRef = useRef<HTMLDivElement>(null);
+  const pendingOrderRef = useRef<OrderRecord | null>(null);
   const [busy, setBusy] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
 
@@ -54,6 +56,7 @@ export function OrderFlow() {
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const goTo = (k: OrderStepKey) => {
+    if (k !== "payment") pendingOrderRef.current = null;
     setStep(k);
     setPayError(null);
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -83,50 +86,78 @@ export function OrderFlow() {
     setBusy(true);
     setPayError(null);
     try {
-      const id = generateOrderId();
       const method = paymentMethods.find((m) => m.id === order.paymentMethod);
 
+      if (method?.online && !authService.isSignedIn()) {
+        setPayError("Please log in to pay online, or select Pay on delivery.");
+        return;
+      }
+
+      // Reuse pending order if user cancelled Razorpay modal and is retrying with the same total
+      let createdOrder =
+        pendingOrderRef.current && pendingOrderRef.current.total === est.total
+          ? pendingOrderRef.current
+          : null;
+
+      if (!createdOrder) {
+        const id = generateOrderId();
+
+        if (storageService.isConfigured && authService.isSignedIn()) {
+          for (const f of order.files) {
+            const up = await storageService.uploadOrderFile(f.file, `orders/${id}/${f.id}-${f.name}`);
+            if (!up.ok) {
+              setPayError(`Upload failed for ${f.name}: ${up.error}`);
+              return;
+            }
+          }
+        }
+
+        const now = new Date().toISOString();
+        const record: OrderRecord = {
+          id,
+          createdAt: now,
+          status: "placed",
+          statusHistory: [{ status: "placed", at: now }],
+          items: order.files.map((f) => {
+            const e = estimateFile(f);
+            return { name: f.name, kind: f.kind, pages: e.pages, options: f.options, price: e.total };
+          }),
+          address: order.address as DeliveryAddress,
+          paymentMethod: order.paymentMethod,
+          paymentStatus: method?.online ? "pending" : "cod",
+          total: est.total,
+          demo: !authService.isSignedIn(),
+        };
+
+        const res = await orderService.createOrder(record);
+        if (!res.ok) {
+          setPayError(res.error);
+          return;
+        }
+        createdOrder = res.data;
+        pendingOrderRef.current = createdOrder;
+      }
+
       if (method?.online) {
-        const pay = await paymentService.startOnlinePayment({ orderId: id, amountInr: est.total, method: method.id });
+        const pay = await paymentService.startOnlinePayment({
+          orderId: createdOrder.id,
+          amountInr: createdOrder.total,
+          method: method.id,
+          customer: {
+            name: order.address.fullName,
+            phone: order.address.phone,
+          },
+        });
         if (!pay.ok) {
           setPayError(pay.error);
           return;
         }
+        createdOrder = { ...createdOrder, paymentStatus: "paid" };
       }
 
-      if (storageService.isConfigured) {
-        for (const f of order.files) {
-          const up = await storageService.uploadOrderFile(f.file, `orders/${id}/${f.id}-${f.name}`);
-          if (!up.ok) {
-            setPayError(`Upload failed for ${f.name}: ${up.error}`);
-            return;
-          }
-        }
-      }
-
-      const now = new Date().toISOString();
-      const record: OrderRecord = {
-        id,
-        createdAt: now,
-        status: "placed",
-        statusHistory: [{ status: "placed", at: now }],
-        items: order.files.map((f) => {
-          const e = estimateFile(f);
-          return { name: f.name, kind: f.kind, pages: e.pages, options: f.options, price: e.total };
-        }),
-        address: order.address as DeliveryAddress,
-        paymentMethod: order.paymentMethod,
-        paymentStatus: method?.online ? "pending" : "cod",
-        total: est.total,
-        demo: !orderService.isConfigured,
-      };
-      const res = await orderService.createOrder(record);
-      if (!res.ok) {
-        setPayError(res.error);
-        return;
-      }
-      order.setPlacedOrder(res.data);
-      trackOrderPlaced(res.data);
+      pendingOrderRef.current = null;
+      order.setPlacedOrder(createdOrder);
+      trackOrderPlaced(createdOrder);
       goTo("confirmed");
     } catch (e) {
       setPayError(e instanceof Error ? e.message : "Something went wrong placing your order.");
