@@ -5,6 +5,7 @@ import { Camera, FileText } from "lucide-react";
 import { Alert } from "@/components/ui/misc";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { FileCard } from "@/components/upload/file-card";
+import { PrintOptionsForm } from "@/components/print/print-options-form";
 import { FileDropzone } from "@/components/upload/file-dropzone";
 import { uploadLimits } from "@/lib/config/site";
 import { useOrder } from "@/lib/store/order-store";
@@ -19,7 +20,7 @@ export function StepUpload() {
       <div>
         <h1 className="text-2xl font-bold">Upload your files</h1>
         <p className="mt-1 text-muted-foreground">
-          Add up to {uploadLimits.maxFilesPerOrder} documents or photos. You&apos;ll set print options for each next.
+          Add up to {uploadLimits.maxFilesPerOrder} documents or photos. Choose how each one is printed right below it.
         </p>
       </div>
 
@@ -58,17 +59,25 @@ export function StepUpload() {
           <p className="text-sm font-medium">
             {order.files.length} {order.files.length === 1 ? "file" : "files"} added
           </p>
-          {order.files.map((f) => (
-            <FileCard
-              key={f.id}
-              file={f}
-              onRemove={() => order.removeFile(f.id)}
-              onReplace={(nf) => {
-                const err = order.replaceFile(f.id, nf);
-                setErrors(err ? [err] : []);
-              }}
-              onPageCount={(n) => order.setManualPageCount(f.id, n)}
-            />
+          {order.files.map((f, i) => (
+            <div key={f.id} className={i > 0 ? "mt-4 grid gap-6 border-t-2 border-dashed border-border pt-7" : "grid gap-6"}>
+              <FileCard
+                file={f}
+                onRemove={() => order.removeFile(f.id)}
+                onReplace={(nf) => {
+                  const err = order.replaceFile(f.id, nf);
+                  setErrors(err ? [err] : []);
+                }}
+                onPageCount={(n) => order.setManualPageCount(f.id, n)}
+              />
+              {f.status === "ready" && (
+                <PrintOptionsForm
+                  file={f}
+                  onChange={(patch) => order.updateOptions(f.id, patch)}
+                  onModeChange={(m) => order.setPrintMode(f.id, m)}
+                />
+              )}
+            </div>
           ))}
         </div>
       )}

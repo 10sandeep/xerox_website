@@ -41,6 +41,7 @@ const columns: FooterColumn[] = [
       { label: "Privacy Policy", href: "/privacy" },
       { label: "Refund & Cancellation", href: "/refund-policy" },
       { label: "Partner & Admin Portal", href: "/admin" },
+      { label: "Desktop App (Shop Owners)", href: "/atm" },
     ],
   },
 ];

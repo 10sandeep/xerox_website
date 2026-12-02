@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Alert } from "@/components/ui/misc";
-import { authService } from "@/lib/services/auth";
 import { EmailLoginForm } from "./email-login-form";
 import { GoogleSignInButton } from "./google-sign-in-button";
 

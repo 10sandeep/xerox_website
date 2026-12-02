@@ -42,7 +42,7 @@ export function Hero() {
 
           <div data-reveal data-reveal-delay="200" className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
             <OrderLink
-              href="#quick-order"
+              href="/order"
               className="group inline-flex h-14 items-center gap-4 rounded-full border-2 border-border bg-[#111] pr-2 pl-7 font-heading text-[17px] text-white neo-press"
             >
               Start Printing

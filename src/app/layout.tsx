@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: revealBootScript }} />
       </head>
-      <body className="min-h-dvh font-sans">
+      <body className="min-h-dvh font-sans" suppressHydrationWarning>
         <OrderProvider>
           <AuthGateProvider>{children}</AuthGateProvider>
         </OrderProvider>

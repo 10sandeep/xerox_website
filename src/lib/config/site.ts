@@ -36,6 +36,18 @@ export const siteConfig = {
     { label: "Services", href: "/#services" },
     { label: "Pricing", href: "/#pricing" },
     { label: "Track Order", href: "/track" },
+    {
+      label: "ATM",
+      href: "/atm",
+      children: [
+        { label: "How it works", href: "/atm#atm-how-it-works", desc: "3-step setup overview" },
+        { label: "Features", href: "/atm#atm-features", desc: "Auto-print, queue, offline mode" },
+        { label: "Printer support", href: "/atm#atm-printers", desc: "HP, Canon, Epson and more" },
+        { label: "Setup guide", href: "/atm#atm-setup", desc: "Install in 4 easy steps" },
+        { label: "Plans & Pricing", href: "/atm#pricing", desc: "Starter, Growth, Pro, Lifetime" },
+        { label: "FAQ", href: "/atm#faq", desc: "Common questions answered" },
+      ],
+    },
   ],
 } as const;
 
