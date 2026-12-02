@@ -163,7 +163,9 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               <span className="flex items-center gap-1.5 rounded-full border-2 border-border bg-bw px-3 py-1.5 text-sm font-medium">
                 <User className="size-4 text-primary" />
-                <span className="max-w-[120px] truncate">{user.fullName || user.email.split("@")[0]}</span>
+                <span className="max-w-[72px] truncate">
+                  {(user.fullName || user.email.split("@")[0]).split(" ")[0]}
+                </span>
               </span>
               <button
                 type="button"
