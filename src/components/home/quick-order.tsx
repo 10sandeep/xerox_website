@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowRight, Lock } from "lucide-react";
@@ -13,10 +12,12 @@ import { FileCard } from "@/components/upload/file-card";
 import { FileDropzone } from "@/components/upload/file-dropzone";
 import { estimateFile, rateCard } from "@/lib/pricing";
 import { useOrder } from "@/lib/store/order-store";
+import { OrderLink, useAuthGate } from "@/components/auth/auth-gate";
 
 export function QuickOrder() {
   const order = useOrder();
   const router = useRouter();
+  const gate = useAuthGate();
   const [errors, setErrors] = useState<string[]>([]);
   const file = order.files[0];
   const extra = order.files.length - 1;
@@ -41,7 +42,10 @@ export function QuickOrder() {
           <div className="p-5 sm:p-7">
             <FileDropzone
               multiple={false}
-              onFiles={(files) => setErrors(order.addFiles(files))}
+              onFiles={(files) => {
+                if (gate && !gate.requireAuth("/order")) return;
+                setErrors(order.addFiles(files));
+              }}
             />
             {errors.length > 0 && (
               <Alert variant="error" className="mt-4" title="Couldn't add that file">
@@ -65,9 +69,9 @@ export function QuickOrder() {
               {extra > 0 && (
                 <p className="-mt-3 text-sm text-muted-foreground">
                   + {extra} more {extra === 1 ? "file" : "files"} in your order ·{" "}
-                  <Link href="/order" className="font-medium text-ink hover:underline">
+                  <OrderLink href="/order" className="font-medium text-ink hover:underline">
                     Manage all
-                  </Link>
+                  </OrderLink>
                 </p>
               )}
               {file.status === "ready" && (
@@ -97,12 +101,15 @@ export function QuickOrder() {
                 size="lg"
                 className="mt-auto w-full"
                 disabled={!canContinue}
-                onClick={() => router.push("/order?step=delivery")}
+                onClick={() => {
+                  if (gate && !gate.requireAuth("/order?step=delivery")) return;
+                  router.push("/order?step=delivery");
+                }}
               >
                 Continue to Delivery <ArrowRight />
               </Button>
               <Button variant="link" className="-mt-2 self-center text-[13px]" asChild>
-                <Link href="/order">Add more files or photos</Link>
+                <OrderLink href="/order">Add more files or photos</OrderLink>
               </Button>
             </aside>
           </div>

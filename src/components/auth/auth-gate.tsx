@@ -158,6 +158,11 @@ function AuthDialog({ next, onClose, onGuest }: { next: string; onClose: () => v
   );
 }
 
+/** Returns the gate so non-Link elements (buttons, dropzones) can call requireAuth. */
+export function useAuthGate() {
+  return useContext(AuthGateContext);
+}
+
 /** A Link that asks the visitor to log in / sign up before continuing. */
 export function OrderLink({ href, onClick, ...props }: ComponentProps<typeof Link> & { href: string }) {
   const gate = useContext(AuthGateContext);
