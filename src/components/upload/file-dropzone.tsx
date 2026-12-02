@@ -9,12 +9,15 @@ import { cn } from "@/lib/utils";
 
 export function FileDropzone({
   onFiles,
+  onBeforeOpen,
   multiple = true,
   compact = false,
   imagesOnly = false,
   className,
 }: {
   onFiles: (files: File[]) => void;
+  /** Called before the file picker or drop is processed. Return false to cancel. */
+  onBeforeOpen?: () => boolean;
   multiple?: boolean;
   compact?: boolean;
   imagesOnly?: boolean;
@@ -53,6 +56,7 @@ export function FileDropzone({
         e.preventDefault();
         depth.current = 0;
         setDragging(false);
+        if (onBeforeOpen && !onBeforeOpen()) return;
         handle(e.dataTransfer.files);
       }}
       className={cn(
@@ -82,7 +86,13 @@ export function FileDropzone({
       {/* A real <label> opens the picker natively. Scripted input.click() is
           unreliable on mobile Safari and some Android browsers. */}
       <Button asChild variant="outline" size={compact ? "sm" : "default"} className="cursor-pointer">
-        <label htmlFor={inputId}>
+        <label
+          htmlFor={onBeforeOpen ? undefined : inputId}
+          onClick={onBeforeOpen ? (e) => {
+            e.preventDefault();
+            if (onBeforeOpen()) inputRef.current?.click();
+          } : undefined}
+        >
           Browse files<span className="sr-only">: choose files to upload</span>
         </label>
       </Button>

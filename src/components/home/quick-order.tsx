@@ -42,10 +42,8 @@ export function QuickOrder() {
           <div className="p-5 sm:p-7">
             <FileDropzone
               multiple={false}
-              onFiles={(files) => {
-                if (gate && !gate.requireAuth("/order")) return;
-                setErrors(order.addFiles(files));
-              }}
+              onBeforeOpen={() => !gate || gate.requireAuth("/order")}
+              onFiles={(files) => setErrors(order.addFiles(files))}
             />
             {errors.length > 0 && (
               <Alert variant="error" className="mt-4" title="Couldn't add that file">
