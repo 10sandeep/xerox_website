@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb, isSuperAdmin, verifyToken } from "@/lib/firebase-admin";
+import { adminAuth, adminDb, isAdminOrPartner, verifyToken } from "@/lib/firebase-admin";
 
 export async function GET(req: NextRequest) {
   try {
     const decoded = await verifyToken(req.headers.get("authorization"));
-    if (!isSuperAdmin(decoded.email)) {
+    if (!isAdminOrPartner(decoded.email)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

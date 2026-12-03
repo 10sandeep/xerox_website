@@ -39,3 +39,13 @@ export function isSuperAdmin(email: string | undefined) {
   const list = (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase());
   return list.includes(email.toLowerCase());
 }
+
+/** Check if the email belongs to a super-admin OR a partner/admin portal user. */
+export function isAdminOrPartner(email: string | undefined) {
+  if (!email) return false;
+  const e = email.toLowerCase();
+  const admin = (process.env.ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase());
+  const partner = (process.env.PARTNER_EMAILS ?? process.env.NEXT_PUBLIC_PARTNER_EMAILS ?? "")
+    .split(",").map((s) => s.trim().toLowerCase());
+  return admin.includes(e) || partner.includes(e);
+}
