@@ -74,12 +74,12 @@ export function StepPayment({ error }: { error: string | null }) {
               ) : (
                 <span
                   className={cn(
-                    "grid size-5 place-items-center rounded-full border-2",
-                    checked ? "border-border" : "border-border",
+                    "grid size-5 shrink-0 place-items-center rounded-full border-2",
+                    checked ? "border-black" : "border-border",
                   )}
                   aria-hidden
                 >
-                  {checked && <span className="size-2.5 rounded-full bg-primary" />}
+                  {checked && <span className="size-2.5 rounded-full bg-black" />}
                 </span>
               )}
             </label>
