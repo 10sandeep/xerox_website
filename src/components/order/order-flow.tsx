@@ -9,9 +9,6 @@ import { estimateFile } from "@/lib/pricing";
 import { generateOrderId, orderService } from "@/lib/services/orders";
 import { authService } from "@/lib/services/auth";
 import { paymentMethods, paymentService } from "@/lib/services/payments";
-import { storageService } from "@/lib/services/storage";
-import { storage } from "@/lib/firebase";
-import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { useOrder } from "@/lib/store/order-store";
 import { formatINR } from "@/lib/utils";
 import type { DeliveryAddress, OrderRecord } from "@/types/order";
@@ -104,25 +101,29 @@ export function OrderFlow() {
       if (!createdOrder) {
         const id = generateOrderId();
 
-        // Upload files to Firebase Storage and collect download URLs
+        // Upload files to Cloudinary and collect download URLs
         const fileUrls: Record<string, string> = {};
-        for (const f of order.files) {
-          try {
-            const storageRef = ref(storage, `orders/${id}/${f.id}-${f.name}`);
-            await new Promise<void>((resolve, reject) => {
-              const task = uploadBytesResumable(storageRef, f.file);
-              task.on("state_changed", undefined, reject, () => resolve());
-            });
-            fileUrls[f.id] = await getDownloadURL(storageRef);
-          } catch {
-            // Non-fatal: order proceeds even if upload fails
-          }
-        }
-
-        // Also try legacy storageService if configured
-        if (storageService.isConfigured && authService.isSignedIn()) {
+        const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+        const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
+        if (cloudName && uploadPreset) {
           for (const f of order.files) {
-            await storageService.uploadOrderFile(f.file, `orders/${id}/${f.id}-${f.name}`);
+            try {
+              const form = new FormData();
+              form.append("file", f.file);
+              form.append("upload_preset", uploadPreset);
+              form.append("folder", `printora-orders/${id}`);
+              form.append("public_id", `${f.id}-${f.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`);
+              const res = await fetch(
+                `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`,
+                { method: "POST", body: form },
+              );
+              if (res.ok) {
+                const json = await res.json() as { secure_url?: string };
+                if (json.secure_url) fileUrls[f.id] = json.secure_url;
+              }
+            } catch {
+              // Non-fatal: order proceeds even if upload fails
+            }
           }
         }
 
