@@ -5,7 +5,7 @@ import { authService } from "./auth";
 import { API_BASE, type ServiceResult } from "./integrations";
 
 export const storageService = {
-  isConfigured: true,
+  isConfigured: false,
 
   async uploadOrderFile(
     file: File,
