@@ -1,29 +1,40 @@
 import { authService } from "./auth";
-import { API_BASE } from "./integrations";
 import type { OrderRecord, OrderStatus } from "@/types/order";
 
 export interface AdminStats {
   totalOrders: number;
   totalUsers: number;
   totalRevenue: number;
+  printingRevenue: number;
+  deliveryRevenue: number;
+  platformRevenue: number;
   byStatus: Record<string, number>;
+  byPaymentMethod: Record<string, number>;
+  byPaymentStatus: Record<string, { count: number; revenue: number }>;
   recentOrders: OrderRecord[];
 }
 
-function getHeaders() {
+export interface AdminUser {
+  id: string;
+  email: string;
+  displayName: string;
+  photoURL: string | null;
+  createdAt: string;
+  lastSignIn: string;
+  orderCount: number;
+  totalSpent: number;
+  disabled: boolean;
+}
+
+function authHeader(): Record<string, string> {
   const token = authService.getToken();
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export const adminService = {
   async getStats(): Promise<{ ok: boolean; data?: AdminStats; error?: string }> {
     try {
-      const res = await fetch(`${API_BASE}/api/admin/stats`, {
-        headers: getHeaders(),
-      });
+      const res = await fetch("/api/admin/stats", { headers: authHeader() });
       const json = await res.json();
       if (!res.ok) return { ok: false, error: json.error || "Failed to fetch stats" };
       return { ok: true, data: json.data };
@@ -32,15 +43,14 @@ export const adminService = {
     }
   },
 
-  async getOrders(status?: string, limit = 100): Promise<{ ok: boolean; data?: OrderRecord[]; error?: string }> {
+  async getOrders(status?: string, userId?: string, limit = 200): Promise<{ ok: boolean; data?: OrderRecord[]; error?: string }> {
     try {
-      const query = new URLSearchParams();
-      if (status && status !== "all") query.set("status", status);
-      query.set("limit", String(limit));
+      const q = new URLSearchParams();
+      if (status && status !== "all") q.set("status", status);
+      if (userId) q.set("userId", userId);
+      q.set("limit", String(limit));
 
-      const res = await fetch(`${API_BASE}/api/admin/orders?${query.toString()}`, {
-        headers: getHeaders(),
-      });
+      const res = await fetch(`/api/admin/orders?${q}`, { headers: authHeader() });
       const json = await res.json();
       if (!res.ok) return { ok: false, error: json.error || "Failed to fetch orders" };
       return { ok: true, data: json.data };
@@ -51,9 +61,7 @@ export const adminService = {
 
   async getOrder(id: string): Promise<{ ok: boolean; data?: OrderRecord; error?: string }> {
     try {
-      const res = await fetch(`${API_BASE}/api/admin/orders/${id.trim().toUpperCase()}`, {
-        headers: getHeaders(),
-      });
+      const res = await fetch(`/api/admin/orders/${id.trim().toUpperCase()}`, { headers: authHeader() });
       const json = await res.json();
       if (!res.ok) return { ok: false, error: json.error || "Order not found" };
       return { ok: true, data: json.data };
@@ -64,13 +72,24 @@ export const adminService = {
 
   async updateStatus(id: string, newStatus: OrderStatus): Promise<{ ok: boolean; data?: OrderRecord; error?: string }> {
     try {
-      const res = await fetch(`${API_BASE}/api/admin/orders/${id.trim().toUpperCase()}/status`, {
+      const res = await fetch(`/api/admin/orders/${id.trim().toUpperCase()}/status`, {
         method: "PATCH",
-        headers: getHeaders(),
+        headers: { "Content-Type": "application/json", ...authHeader() },
         body: JSON.stringify({ status: newStatus }),
       });
       const json = await res.json();
       if (!res.ok) return { ok: false, error: json.error || "Failed to update status" };
+      return { ok: true, data: json.data };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
+  },
+
+  async getUsers(): Promise<{ ok: boolean; data?: AdminUser[]; error?: string }> {
+    try {
+      const res = await fetch("/api/admin/users", { headers: authHeader() });
+      const json = await res.json();
+      if (!res.ok) return { ok: false, error: json.error || "Failed to fetch users" };
       return { ok: true, data: json.data };
     } catch (e) {
       return { ok: false, error: (e as Error).message };

@@ -1,27 +1,25 @@
-/**
- * Orders service — connected to Express Backend + local fallback.
- */
-import type { OrderRecord, OrderStatus } from "@/types/order";
+import { collection, doc, getDoc, getDocs, orderBy, query, setDoc, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { authService } from "./auth";
-import { API_BASE, type ServiceResult } from "./integrations";
+import type { OrderRecord, OrderStatus } from "@/types/order";
+import type { ServiceResult } from "./integrations";
 
 const KEY = "printora.demoOrders";
+const ORDERS_COL = "orders";
 
-function readAll(): OrderRecord[] {
+function readLocal(): OrderRecord[] {
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = typeof window !== "undefined" ? window.localStorage.getItem(KEY) : null;
     return raw ? (JSON.parse(raw) as OrderRecord[]) : [];
   } catch {
     return [];
   }
 }
 
-function writeAll(orders: OrderRecord[]) {
+function writeLocal(orders: OrderRecord[]) {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(orders.slice(-20)));
-  } catch {
-    // Storage may be unavailable (private mode).
-  }
+  } catch {}
 }
 
 export function generateOrderId() {
@@ -40,7 +38,6 @@ export const ORDER_STAGES: { status: Exclude<OrderStatus, "cancelled">; label: s
   { status: "delivered", label: "Delivered", description: "Your prints have been delivered." },
 ];
 
-/** Clearly labelled sample order for previewing the tracking UI. */
 export function sampleOrder(): OrderRecord {
   const now = Date.now();
   const t = (minsAgo: number) => new Date(now - minsAgo * 60_000).toISOString();
@@ -79,101 +76,81 @@ export function sampleOrder(): OrderRecord {
   };
 }
 
+/** Compute fee breakdown for an order. */
+export function computeFees(order: OrderRecord) {
+  const itemsTotal = order.items.reduce((s, it) => s + it.price, 0);
+  const platformFee = order.items.length ? 5 : 0;
+  const deliveryFee = Math.max(0, order.total - itemsTotal - platformFee);
+  return { itemsTotal, platformFee, deliveryFee };
+}
+
 export const orderService = {
   isConfigured: true,
 
   async createOrder(order: OrderRecord): Promise<ServiceResult<OrderRecord>> {
-    const token = authService.getToken();
+    const user = authService.getUser();
+    const fees = computeFees(order);
 
-    if (token) {
+    const record: OrderRecord & {
+      userId?: string;
+      userEmail?: string;
+      itemsTotal: number;
+      platformFee: number;
+      deliveryFee: number;
+    } = {
+      ...order,
+      ...(user ? { userId: user.id, userEmail: user.email } : {}),
+      ...fees,
+      demo: !user,
+    };
+
+    // Save to Firestore (authenticated users only)
+    if (user) {
       try {
-        const itemsTotal = order.items.reduce((s, it) => s + it.price, 0);
-        const platformFee = order.items.length ? 5 : 0;
-        const deliveryFee = Math.max(0, order.total - itemsTotal - platformFee);
-
-        const payload = {
-          items: order.items.map((it) => ({
-            fileName: it.name,
-            fileKind: it.kind,
-            filePath: undefined,
-            pages: it.pages,
-            options: it.options,
-            price: it.price,
-          })),
-          address: order.address,
-          paymentMethod: order.paymentMethod,
-          itemsTotal,
-          deliveryFee,
-          platformFee,
-          total: order.total,
-        };
-
-        const res = await fetch(`${API_BASE}/api/orders`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(payload),
+        await setDoc(doc(db, ORDERS_COL, record.id), {
+          ...record,
+          createdAt: record.createdAt,
         });
-
-        const json = await res.json().catch(() => ({}));
-        if (res.ok) {
-          const serverOrder = json.data as OrderRecord;
-          writeAll([...readAll().filter((o) => o.id !== serverOrder.id), serverOrder]);
-          return { ok: true, data: serverOrder };
-        }
-        return { ok: false, error: json.error || "Could not create order on server." };
+        writeLocal([...readLocal().filter((o) => o.id !== record.id), record]);
+        return { ok: true, data: record };
       } catch (err) {
-        console.warn("Server order creation failed, falling back to local:", err);
+        console.warn("Firestore write failed, falling back to local:", err);
       }
     }
 
-    // Fallback: local storage (guest or offline)
-    const stored = { ...order, demo: !token };
-    writeAll([...readAll().filter((o) => o.id !== order.id), stored]);
-    return { ok: true, data: stored };
+    // Guest / fallback: localStorage only
+    writeLocal([...readLocal().filter((o) => o.id !== order.id), record]);
+    return { ok: true, data: record };
   },
 
   async getOrder(id: string): Promise<ServiceResult<OrderRecord | null>> {
     const normalized = id.trim().toUpperCase();
     if (normalized === "SAMPLE") return { ok: true, data: sampleOrder() };
 
-    const token = authService.getToken();
-    if (token) {
-      try {
-        const res = await fetch(`${API_BASE}/api/orders/${normalized}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const json = await res.json();
-          return { ok: true, data: json.data };
-        }
-      } catch (err) {
-        console.warn("Failed to fetch order from server:", err);
-      }
-    }
+    // Try Firestore first
+    try {
+      const snap = await getDoc(doc(db, ORDERS_COL, normalized));
+      if (snap.exists()) return { ok: true, data: snap.data() as OrderRecord };
+    } catch {}
 
-    // Local lookup
-    return { ok: true, data: readAll().find((o) => o.id === normalized) ?? null };
+    // Local fallback
+    return { ok: true, data: readLocal().find((o) => o.id === normalized) ?? null };
   },
 
   async listRecent(): Promise<OrderRecord[]> {
-    const token = authService.getToken();
-    if (token) {
-      try {
-        const res = await fetch(`${API_BASE}/api/orders`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const json = await res.json();
-          return json.data;
-        }
-      } catch (err) {
-        console.warn("Failed to list orders from server:", err);
-      }
-    }
+    const user = authService.getUser();
+    if (!user) return readLocal().slice(-5).reverse();
 
-    return readAll().slice(-5).reverse();
+    try {
+      const q = query(
+        collection(db, ORDERS_COL),
+        where("userId", "==", user.id),
+        orderBy("createdAt", "desc"),
+      );
+      const snap = await getDocs(q);
+      if (!snap.empty) return snap.docs.map((d) => d.data() as OrderRecord);
+    } catch {}
+
+    return readLocal().slice(-5).reverse();
   },
 };
