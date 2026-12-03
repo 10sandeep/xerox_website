@@ -173,7 +173,11 @@ export function OrderFlow() {
       return;
     }
     if (step === "payment") return placeOrder();
-    if (canContinue) goTo(ORDER_STEPS[idx + 1].key);
+    if (canContinue) {
+      const nextKey = ORDER_STEPS[idx + 1].key;
+      // Skip configure if all files are already valid — no changes needed
+      goTo(nextKey === "configure" && configureOk ? "delivery" : nextKey);
+    }
   };
 
   const nextLabel =
