@@ -218,7 +218,7 @@ function HeroSection() {
           {/* H1 with serif italic accent */}
           <h1
             data-reveal="text"
-            className="mt-7 text-[2.75rem] leading-[1.04] font-extrabold tracking-[-0.03em] sm:text-6xl lg:text-[4.25rem]"
+            className="mt-7 text-[2.1rem] leading-[1.04] font-extrabold tracking-[-0.03em] sm:text-[2.75rem] md:text-6xl lg:text-[4.25rem]"
           >
             <span className="block">
               <RevealText text="Your shop prints" />{" "}
@@ -364,7 +364,7 @@ function PlanSpeedSection() {
           title="Auto-print speed by plan"
           description="Upgrade your Printxpress Solution plan to reduce the delay between a customer paying and the job printing."
         />
-        <div className="mt-10 grid gap-5 sm:grid-cols-3">
+        <div className="mt-10 grid gap-4 grid-cols-1 xs:grid-cols-3 sm:grid-cols-3">
           {planSpeeds.map((p) => (
             <div
               key={p.plan}

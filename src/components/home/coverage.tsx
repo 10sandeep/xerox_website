@@ -67,7 +67,7 @@ export function Coverage() {
           </div>
         </div>
         <div data-reveal="right" className="rounded-base border-2 border-border bg-bw p-4 shadow-shadow sm:p-5 lg:self-start">
-          <LocationPicker value={place} onChange={setPlace} mapClassName="h-80 sm:h-[26rem]" />
+          <LocationPicker value={place} onChange={setPlace} mapClassName="h-64 sm:h-80 lg:h-[26rem]" />
         </div>
       </Container>
     </section>

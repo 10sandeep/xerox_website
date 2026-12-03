@@ -379,10 +379,10 @@ export default function SuperAdminPage() {
         </div>
 
         {/* Tabs */}
-        <div className="mt-8 flex gap-1 border-b-2 border-border">
+        <div className="mt-8 flex overflow-x-auto border-b-2 border-border gap-1 scrollbar-none">
           {(["orders", "revenue", "users"] as const).map((tab) => (
             <button key={tab} onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2.5 text-sm font-semibold capitalize transition-colors cursor-pointer ${
+              className={`shrink-0 px-4 py-2.5 text-sm font-semibold capitalize transition-colors cursor-pointer ${
                 activeTab === tab
                   ? "border-b-2 border-primary text-primary"
                   : "text-muted-foreground hover:text-text"
@@ -396,12 +396,12 @@ export default function SuperAdminPage() {
         {activeTab === "orders" && (
           <div className="mt-6 rounded-[18px] border-2 border-border bg-bw p-4 sm:p-6 shadow-shadow">
             {viewingUserId && (
-              <div className="mb-4 flex items-center gap-2 rounded-base border-2 border-border bg-primary-soft px-3 py-2 text-sm">
-                <User className="size-4 text-primary" />
-                <span className="font-semibold">Showing orders for user: <code className="font-mono">{viewingUserId}</code></span>
+              <div className="mb-4 flex flex-wrap items-center gap-2 rounded-base border-2 border-border bg-primary-soft px-3 py-2 text-sm">
+                <User className="size-4 shrink-0 text-primary" />
+                <span className="min-w-0 flex-1 break-all font-semibold">Showing orders for: <code className="font-mono">{viewingUserId}</code></span>
                 <button onClick={() => { setViewingUserId(null); setViewingUserOrders([]); }}
-                  className="ml-auto text-xs font-bold text-primary hover:underline cursor-pointer">
-                  Clear filter ×
+                  className="ml-auto shrink-0 text-xs font-bold text-primary hover:underline cursor-pointer">
+                  Clear ×
                 </button>
               </div>
             )}
@@ -542,7 +542,7 @@ export default function SuperAdminPage() {
             </div>
 
             {/* Row 1: Donut + Orders by Status bar */}
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid gap-5 grid-cols-1 lg:grid-cols-2">
               {/* Revenue split donut */}
               <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
                 <h3 className="font-bold font-heading mb-1">Revenue Breakdown</h3>
@@ -646,7 +646,7 @@ export default function SuperAdminPage() {
             </div>
 
             {/* Row 2: Payment method bar + Payment status table */}
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid gap-5 grid-cols-1 lg:grid-cols-2">
               {/* Payment method bar */}
               <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
                 <h3 className="font-bold font-heading mb-1">Payment Method</h3>
@@ -807,12 +807,12 @@ export default function SuperAdminPage() {
 
       {/* Order Details Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
-          <div className="relative my-8 w-full max-w-2xl rounded-[18px] border-2 border-border bg-bw p-6 shadow-shadow sm:p-8">
-            <div className="flex items-center justify-between border-b-2 border-border pb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-bold font-heading">Order {selectedOrder.id}</h3>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+          <div className="relative w-full max-w-2xl rounded-t-[18px] rounded-b-none sm:rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow sm:p-8 my-0 sm:my-8">
+            <div className="flex items-start gap-3 border-b-2 border-border pb-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-lg font-bold font-heading sm:text-xl">Order {selectedOrder.id}</h3>
                   <Badge variant={STATUS_CONFIG[selectedOrder.status]?.variant ?? "default"}>
                     {STATUS_CONFIG[selectedOrder.status]?.label}
                   </Badge>
@@ -820,12 +820,12 @@ export default function SuperAdminPage() {
                 <p className="mt-1 text-xs text-muted-foreground">Placed on {fmt(selectedOrder.createdAt)}</p>
               </div>
               <button onClick={() => setSelectedOrder(null)}
-                className="grid size-8 place-items-center rounded-base border-2 border-transparent hover:border-border cursor-pointer">
+                className="grid size-9 shrink-0 place-items-center rounded-base border-2 border-transparent hover:border-border cursor-pointer">
                 <X className="size-5" />
               </button>
             </div>
 
-            <div className="mt-6 space-y-6 max-h-[70vh] overflow-y-auto pr-1">
+            <div className="mt-5 space-y-5 max-h-[65vh] overflow-y-auto pr-1">
               {/* Actions */}
               <div className="rounded-base border-2 border-border bg-muted/30 p-4">
                 <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Status Actions</p>

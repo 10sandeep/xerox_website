@@ -27,7 +27,7 @@ export function Hero() {
             Online document printing &amp; delivery
           </p>
 
-          <h1 data-reveal="text" className="mt-7 text-[2.9rem] leading-[1.02] font-extrabold tracking-[-0.03em] sm:text-6xl lg:text-[4.25rem]">
+          <h1 data-reveal="text" className="mt-7 text-[2.25rem] leading-[1.02] font-extrabold tracking-[-0.03em] sm:text-[2.9rem] md:text-6xl lg:text-[4.25rem]">
             <span className="block">
               <RevealText text="Your documents," />{" "}
               <RevealText text="printed." offset={2} className="font-serif text-[1.08em] font-normal tracking-normal text-ink italic" />

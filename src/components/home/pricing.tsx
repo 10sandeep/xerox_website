@@ -91,7 +91,7 @@ export function Pricing() {
 
         <QuickOrder />
 
-        <div data-reveal className="mt-6 grid overflow-hidden rounded-base border-2 border-border bg-bw shadow-shadow lg:grid-cols-[1fr_360px]">
+        <div data-reveal className="mt-6 grid overflow-hidden rounded-base border-2 border-border bg-bw shadow-shadow grid-cols-1 lg:grid-cols-[1fr_360px]">
           <div className="grid gap-6 p-6 sm:p-8">
             <div>
               <h3 className="font-sans text-base font-semibold">Price calculator</h3>

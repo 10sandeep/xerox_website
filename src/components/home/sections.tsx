@@ -174,7 +174,7 @@ export function CtaBand() {
   return (
     <section className="py-20 sm:py-24">
       <Container>
-        <div data-reveal="pop" className="flex flex-col items-start gap-8 rounded-3xl border-2 border-border bg-primary shadow-shadow px-6 py-12 sm:px-12 md:flex-row md:items-center md:justify-between">
+        <div data-reveal="pop" className="flex flex-col items-stretch gap-8 rounded-3xl border-2 border-border bg-primary shadow-shadow px-6 py-12 sm:items-start sm:px-12 md:flex-row md:items-center md:justify-between">
           <div className="max-w-xl">
             <h2 className="text-3xl font-heading text-mtext sm:text-5xl">Your next print is two minutes away.</h2>
             <p className="mt-3 text-base font-base text-mtext">Upload now and get it delivered today.</p>

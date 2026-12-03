@@ -208,7 +208,7 @@ export function OrderFlow() {
       <Stepper current={step} maxReachable={maxReachable} onSelect={goTo} />
 
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_360px]">
-        <div className="min-w-0 pb-24 lg:pb-0">
+        <div className="min-w-0 pb-28 sm:pb-24 lg:pb-0">
           {/* keyed so each step mounts fresh and rises in */}
           <div key={step} data-reveal>
             {step === "upload" && <StepUpload />}

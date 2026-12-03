@@ -611,13 +611,13 @@ export default function AdminPage() {
 
       {/* Order Details Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-overlay/60 backdrop-blur-sm overflow-y-auto">
-          <div className="relative my-8 w-full max-w-2xl rounded-[18px] border-2 border-border bg-bw p-6 shadow-shadow sm:p-8">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-overlay/60 backdrop-blur-sm overflow-y-auto">
+          <div className="relative w-full max-w-2xl rounded-t-[18px] rounded-b-none sm:rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow sm:p-8 my-0 sm:my-8">
             {/* Header */}
-            <div className="flex items-center justify-between border-b-2 border-border pb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-bold font-heading">Order {selectedOrder.id}</h3>
+            <div className="flex items-start gap-3 border-b-2 border-border pb-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-lg font-bold font-heading sm:text-xl">Order {selectedOrder.id}</h3>
                   <Badge variant={STATUS_CONFIG[selectedOrder.status]?.variant || "default"}>
                     {STATUS_CONFIG[selectedOrder.status]?.label}
                   </Badge>
@@ -629,14 +629,14 @@ export default function AdminPage() {
 
               <button
                 onClick={() => setSelectedOrder(null)}
-                className="grid size-8 place-items-center rounded-base border-2 border-transparent hover:border-border cursor-pointer"
+                className="grid size-9 shrink-0 place-items-center rounded-base border-2 border-transparent hover:border-border cursor-pointer"
                 aria-label="Close dialog"
               >
                 <X className="size-5" />
               </button>
             </div>
 
-            <div className="mt-6 space-y-6 max-h-[70vh] overflow-y-auto pr-2">
+            <div className="mt-5 space-y-5 max-h-[65vh] overflow-y-auto pr-1 sm:pr-2">
               {/* Status Advancement Actions */}
               <div className="rounded-base border-2 border-border bg-muted/30 p-4">
                 <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">
