@@ -105,12 +105,15 @@ export const orderService = {
     };
 
     // Save to Firestore (authenticated users only)
+    // 5-second timeout guards against Firestore not being enabled in Firebase Console
     if (user) {
       try {
-        await setDoc(doc(db, ORDERS_COL, record.id), {
-          ...record,
-          createdAt: record.createdAt,
-        });
+        await Promise.race([
+          setDoc(doc(db, ORDERS_COL, record.id), { ...record }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error("Firestore timeout")), 5000)
+          ),
+        ]);
         writeLocal([...readLocal().filter((o) => o.id !== record.id), record]);
         return { ok: true, data: record };
       } catch (err) {
