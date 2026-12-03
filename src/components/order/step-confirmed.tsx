@@ -6,6 +6,7 @@ import { Check, CheckCircle2, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/misc";
+import { OrderConfetti } from "@/components/ui/confetti";
 import { formatINR } from "@/lib/utils";
 import type { OrderRecord } from "@/types/order";
 
@@ -23,6 +24,7 @@ export function StepConfirmed({ order, onNewOrder }: { order: OrderRecord; onNew
 
   return (
     <div className="mx-auto grid max-w-xl gap-6 py-4 text-center">
+      <OrderConfetti />
       <span className="mx-auto grid size-16 place-items-center rounded-full bg-success-soft">
         <CheckCircle2 className="size-8 text-success" aria-hidden />
       </span>
