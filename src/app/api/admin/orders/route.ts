@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminOrPartner, verifyToken } from "@/lib/firebase-admin";
+import { decodeToken, isAllowedAdmin } from "@/lib/auth-server";
 import { connectDB } from "@/lib/mongodb";
 import { Order } from "@/lib/models/order";
 
 export async function GET(req: NextRequest) {
   try {
-    const decoded = await verifyToken(req.headers.get("authorization"));
-    if (!isAdminOrPartner(decoded.email)) {
+    const decoded = decodeToken(req.headers.get("authorization"));
+    if (!isAllowedAdmin(decoded.email)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

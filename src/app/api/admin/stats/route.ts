@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminOrPartner, verifyToken } from "@/lib/firebase-admin";
+import { decodeToken, isAllowedAdmin } from "@/lib/auth-server";
 import { connectDB } from "@/lib/mongodb";
 import { Order } from "@/lib/models/order";
 
 export async function GET(req: NextRequest) {
   try {
-    const decoded = await verifyToken(req.headers.get("authorization"));
-    if (!isAdminOrPartner(decoded.email)) {
+    const decoded = decodeToken(req.headers.get("authorization"));
+    if (!isAllowedAdmin(decoded.email)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -40,13 +40,7 @@ export async function GET(req: NextRequest) {
       if ((o as { userId?: string }).userId) userIds.add((o as { userId?: string }).userId!);
     }
 
-    // Try to get real user count from Firebase Admin Auth
-    let totalUsers = userIds.size;
-    try {
-      const { adminAuth } = await import("@/lib/firebase-admin");
-      const list = await adminAuth().listUsers(1000);
-      totalUsers = list.users.length;
-    } catch {}
+    const totalUsers = userIds.size;
 
     const recentOrders = [...orders]
       .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))

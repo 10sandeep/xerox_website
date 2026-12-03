@@ -1,48 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminAuth, adminDb, isAdminOrPartner, verifyToken } from "@/lib/firebase-admin";
+import { decodeToken, isAllowedAdmin } from "@/lib/auth-server";
+import { connectDB } from "@/lib/mongodb";
+import { Order } from "@/lib/models/order";
 
 export async function GET(req: NextRequest) {
   try {
-    const decoded = await verifyToken(req.headers.get("authorization"));
-    if (!isAdminOrPartner(decoded.email)) {
+    const decoded = decodeToken(req.headers.get("authorization"));
+    if (!isAllowedAdmin(decoded.email)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const listResult = await adminAuth().listUsers(1000);
-    const db = adminDb();
+    await connectDB();
+    // Aggregate unique users from orders collection
+    const userStats = await Order.aggregate([
+      { $match: { userId: { $exists: true, $ne: null } } },
+      {
+        $group: {
+          _id: "$userId",
+          email: { $last: "$userEmail" },
+          orderCount: { $sum: 1 },
+          totalSpent: { $sum: "$total" },
+          lastOrderAt: { $max: "$createdAt" },
+          firstOrderAt: { $min: "$createdAt" },
+        },
+      },
+      { $sort: { lastOrderAt: -1 } },
+      { $limit: 500 },
+    ]);
 
-    const users = await Promise.all(
-      listResult.users.map(async (u) => {
-        // Count orders for each user
-        let orderCount = 0;
-        let totalSpent = 0;
-        try {
-          const snap = await db.collection("orders").where("userId", "==", u.uid).get();
-          orderCount = snap.size;
-          totalSpent = snap.docs.reduce((s, d) => s + (d.data().total ?? 0), 0);
-        } catch {}
-
-        return {
-          id: u.uid,
-          email: u.email ?? "",
-          displayName: u.displayName ?? "",
-          photoURL: u.photoURL ?? null,
-          createdAt: u.metadata.creationTime ?? "",
-          lastSignIn: u.metadata.lastSignInTime ?? "",
-          orderCount,
-          totalSpent,
-          disabled: u.disabled,
-        };
-      }),
-    );
-
-    // Sort by most recent signup
-    users.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const users = userStats.map((u) => ({
+      id: u._id,
+      email: u.email ?? "",
+      displayName: "",
+      photoURL: null,
+      createdAt: u.firstOrderAt ?? "",
+      lastSignIn: u.lastOrderAt ?? "",
+      orderCount: u.orderCount,
+      totalSpent: u.totalSpent,
+      disabled: false,
+    }));
 
     return NextResponse.json({ data: users });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed";
-    if (msg.includes("token") || msg.includes("Forbidden")) {
+    if (msg.includes("token") || msg.includes("Forbidden") || msg.includes("Missing")) {
       return NextResponse.json({ error: msg }, { status: 401 });
     }
     console.error("Admin users error:", err);
