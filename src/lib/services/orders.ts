@@ -107,8 +107,11 @@ export const orderService = {
         writeLocal([...readLocal().filter((o) => o.id !== record.id), record]);
         return { ok: true, data: record };
       }
+      // Log the actual error so we can see it in DevTools console
+      const errBody = await res.text();
+      console.error(`POST /api/orders failed ${res.status}:`, errBody);
     } catch (err) {
-      console.warn("MongoDB write failed, falling back to local:", err);
+      console.error("MongoDB write failed, falling back to local:", err);
     }
 
     // Fallback: localStorage only
