@@ -25,6 +25,19 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+} from "recharts";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/misc";
 import { authService, type UserProfile } from "@/lib/services/auth";
@@ -511,76 +524,213 @@ export default function SuperAdminPage() {
         {/* ── REVENUE TAB ── */}
         {activeTab === "revenue" && (
           <div className="mt-6 grid gap-5">
-            {/* Fee breakdown cards */}
+            {/* KPI tiles */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-[16px] border-2 border-border bg-bw p-5 shadow-shadow">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Printing Revenue</p>
-                <p className="mt-2 text-3xl font-bold font-heading text-primary">
-                  ₹{(stats?.printingRevenue ?? 0).toLocaleString("en-IN")}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">Pages × rate across all orders</p>
-              </div>
-              <div className="rounded-[16px] border-2 border-border bg-bw p-5 shadow-shadow">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Delivery Revenue</p>
-                <p className="mt-2 text-3xl font-bold font-heading">
-                  ₹{(stats?.deliveryRevenue ?? 0).toLocaleString("en-IN")}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">Delivery charges collected</p>
-              </div>
-              <div className="rounded-[16px] border-2 border-border bg-bw p-5 shadow-shadow">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Platform Fee</p>
-                <p className="mt-2 text-3xl font-bold font-heading">
-                  ₹{(stats?.platformRevenue ?? 0).toLocaleString("en-IN")}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">₹5 per order</p>
-              </div>
+              {[
+                { label: "Printing Revenue", value: stats?.printingRevenue ?? 0, sub: "Pages × rate", color: "text-primary" },
+                { label: "Delivery Revenue", value: stats?.deliveryRevenue ?? 0, sub: "Delivery charges", color: "text-text" },
+                { label: "Platform Fee", value: stats?.platformRevenue ?? 0, sub: "₹5 per order", color: "text-text" },
+              ].map(({ label, value, sub, color }) => (
+                <div key={label} className="rounded-[16px] border-2 border-border bg-bw p-5 shadow-shadow">
+                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+                  <p className={`mt-2 text-3xl font-bold font-heading ${color}`}>
+                    ₹{value.toLocaleString("en-IN")}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">{sub}</p>
+                </div>
+              ))}
             </div>
 
-            {/* Payment method breakdown */}
-            <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
-              <h3 className="font-bold font-heading mb-4">By Payment Method</h3>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {Object.entries(stats?.byPaymentMethod ?? {}).map(([method, count]) => (
-                  <div key={method} className="rounded-base border-2 border-border bg-muted/40 p-3">
-                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{method}</p>
-                    <p className="mt-1 text-2xl font-bold font-heading">{count}</p>
-                    <p className="text-xs text-muted-foreground">orders</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Payment status breakdown */}
-            <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
-              <h3 className="font-bold font-heading mb-4">By Payment Status</h3>
-              <div className="divide-y-2 divide-border">
-                {Object.entries(stats?.byPaymentStatus ?? {}).map(([status, { count, revenue }]) => (
-                  <div key={status} className="flex items-center justify-between py-3 text-sm">
-                    <div className="flex items-center gap-3">
-                      <span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-bold uppercase ${
-                        status === "paid" ? "bg-success-soft" : status === "cod" ? "bg-primary-soft" : "bg-warning-soft"
-                      }`}>{status}</span>
-                      <span className="text-muted-foreground">{count} orders</span>
-                    </div>
-                    <span className="font-bold font-heading">₹{revenue.toLocaleString("en-IN")}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Orders by status */}
-            <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
-              <h3 className="font-bold font-heading mb-4">Orders by Status</h3>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {Object.entries(stats?.byStatus ?? {}).map(([status, count]) => {
-                  const sc = STATUS_CONFIG[status as OrderStatus];
+            {/* Row 1: Donut + Orders by Status bar */}
+            <div className="grid gap-5 lg:grid-cols-2">
+              {/* Revenue split donut */}
+              <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
+                <h3 className="font-bold font-heading mb-1">Revenue Breakdown</h3>
+                <p className="text-xs text-muted-foreground mb-4">Share of total revenue by category</p>
+                {(() => {
+                  const printing = stats?.printingRevenue ?? 0;
+                  const delivery = stats?.deliveryRevenue ?? 0;
+                  const platform = stats?.platformRevenue ?? 0;
+                  const total = printing + delivery + platform || 1;
+                  const donutData = [
+                    { name: "Printing", value: printing, color: "#6366f1" },
+                    { name: "Delivery", value: delivery, color: "#0ea5e9" },
+                    { name: "Platform Fee", value: platform, color: "#f59e0b" },
+                  ].filter((d) => d.value > 0);
                   return (
-                    <div key={status} className="flex items-center justify-between rounded-base border-2 border-border bg-muted/40 px-3 py-2.5">
-                      <span className="text-sm font-semibold">{sc?.label ?? status}</span>
-                      <span className="text-xl font-bold font-heading">{count}</span>
+                    <div className="flex flex-col items-center gap-4">
+                      <ResponsiveContainer width="100%" height={220}>
+                        <PieChart>
+                          <Pie
+                            data={donutData}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={62}
+                            outerRadius={90}
+                            paddingAngle={2}
+                            dataKey="value"
+                          >
+                            {donutData.map((entry) => (
+                              <Cell key={entry.name} fill={entry.color} stroke="transparent" />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            formatter={(value) => [`₹${Number(value).toLocaleString("en-IN")}`, ""]}
+                            contentStyle={{ borderRadius: 8, border: "2px solid var(--border)", background: "var(--bw)", fontSize: 12 }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      {/* Legend */}
+                      <div className="flex flex-wrap justify-center gap-4">
+                        {donutData.map((d) => (
+                          <div key={d.name} className="flex items-center gap-1.5 text-xs font-semibold">
+                            <span className="inline-block size-2.5 rounded-full" style={{ background: d.color }} />
+                            <span className="text-muted-foreground">{d.name}</span>
+                            <span className="font-bold">
+                              {Math.round((d.value / total) * 100)}%
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {donutData.length === 0 && (
+                        <p className="text-sm text-muted-foreground py-8">No revenue data yet</p>
+                      )}
                     </div>
                   );
-                })}
+                })()}
+              </div>
+
+              {/* Orders by status bar */}
+              <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
+                <h3 className="font-bold font-heading mb-1">Orders by Status</h3>
+                <p className="text-xs text-muted-foreground mb-4">Count of orders in each stage</p>
+                {(() => {
+                  const STATUS_COLORS: Record<string, string> = {
+                    placed: "#f59e0b",
+                    accepted: "#6366f1",
+                    printing: "#0ea5e9",
+                    printed: "#8b5cf6",
+                    out_for_delivery: "#f97316",
+                    delivered: "#22c55e",
+                    cancelled: "#ef4444",
+                  };
+                  const barData = Object.entries(stats?.byStatus ?? {})
+                    .map(([status, count]) => ({
+                      name: STATUS_CONFIG[status as OrderStatus]?.label ?? status,
+                      count,
+                      color: STATUS_COLORS[status] ?? "#94a3b8",
+                    }))
+                    .filter((d) => d.count > 0);
+                  if (barData.length === 0) return <p className="text-sm text-muted-foreground py-16 text-center">No orders yet</p>;
+                  return (
+                    <ResponsiveContainer width="100%" height={260}>
+                      <BarChart data={barData} layout="vertical" margin={{ left: 8, right: 24, top: 4, bottom: 4 }}>
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
+                        <XAxis type="number" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} allowDecimals={false} />
+                        <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} width={100} />
+                        <Tooltip
+                          formatter={(v) => [Number(v), "Orders"]}
+                          contentStyle={{ borderRadius: 8, border: "2px solid var(--border)", background: "var(--bw)", fontSize: 12 }}
+                          cursor={{ fill: "var(--muted)" }}
+                        />
+                        <Bar dataKey="count" radius={[0, 4, 4, 0]} maxBarSize={22}>
+                          {barData.map((entry) => (
+                            <Cell key={entry.name} fill={entry.color} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  );
+                })()}
+              </div>
+            </div>
+
+            {/* Row 2: Payment method bar + Payment status table */}
+            <div className="grid gap-5 lg:grid-cols-2">
+              {/* Payment method bar */}
+              <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
+                <h3 className="font-bold font-heading mb-1">Payment Method</h3>
+                <p className="text-xs text-muted-foreground mb-4">Order count per payment type</p>
+                {(() => {
+                  const METHOD_COLORS: Record<string, string> = {
+                    online: "#6366f1",
+                    cod: "#0ea5e9",
+                    razorpay: "#6366f1",
+                    upi: "#22c55e",
+                    card: "#8b5cf6",
+                  };
+                  const methodData = Object.entries(stats?.byPaymentMethod ?? {}).map(([method, count]) => ({
+                    name: method.toUpperCase(),
+                    count,
+                    color: METHOD_COLORS[method.toLowerCase()] ?? "#94a3b8",
+                  }));
+                  if (methodData.length === 0) return <p className="text-sm text-muted-foreground py-16 text-center">No payment data yet</p>;
+                  return (
+                    <ResponsiveContainer width="100%" height={200}>
+                      <BarChart data={methodData} margin={{ left: 4, right: 16, top: 4, bottom: 4 }}>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                        <XAxis dataKey="name" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                        <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} allowDecimals={false} />
+                        <Tooltip
+                          formatter={(v) => [Number(v), "Orders"]}
+                          contentStyle={{ borderRadius: 8, border: "2px solid var(--border)", background: "var(--bw)", fontSize: 12 }}
+                          cursor={{ fill: "var(--muted)" }}
+                        />
+                        <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={40}>
+                          {methodData.map((entry) => (
+                            <Cell key={entry.name} fill={entry.color} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  );
+                })()}
+              </div>
+
+              {/* Payment status revenue table */}
+              <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
+                <h3 className="font-bold font-heading mb-1">Revenue by Payment Status</h3>
+                <p className="text-xs text-muted-foreground mb-4">Collected vs pending breakdown</p>
+                <div className="space-y-3">
+                  {Object.entries(stats?.byPaymentStatus ?? {}).length === 0 ? (
+                    <p className="text-sm text-muted-foreground py-8 text-center">No data yet</p>
+                  ) : (
+                    Object.entries(stats?.byPaymentStatus ?? {}).map(([status, { count, revenue }]) => {
+                      const total = Object.values(stats?.byPaymentStatus ?? {}).reduce((s, v) => s + v.revenue, 0) || 1;
+                      const pct = Math.round((revenue / total) * 100);
+                      const barColor = status === "paid" ? "#22c55e" : status === "cod" ? "#6366f1" : "#f59e0b";
+                      return (
+                        <div key={status}>
+                          <div className="flex items-center justify-between mb-1">
+                            <div className="flex items-center gap-2">
+                              <span className={`inline-block size-2.5 rounded-full`} style={{ background: barColor }} />
+                              <span className="text-sm font-semibold uppercase">{status}</span>
+                              <span className="text-xs text-muted-foreground">· {count} orders</span>
+                            </div>
+                            <span className="text-sm font-bold font-heading">₹{revenue.toLocaleString("en-IN")}</span>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all duration-500"
+                              style={{ width: `${pct}%`, background: barColor }}
+                            />
+                          </div>
+                          <p className="text-right text-[10px] text-muted-foreground mt-0.5">{pct}% of total</p>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Total */}
+                {Object.keys(stats?.byPaymentStatus ?? {}).length > 0 && (
+                  <div className="mt-4 flex justify-between border-t-2 border-border pt-3 text-sm font-bold">
+                    <span>Total Revenue</span>
+                    <span className="font-heading text-primary">
+                      ₹{Object.values(stats?.byPaymentStatus ?? {}).reduce((s, v) => s + v.revenue, 0).toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
