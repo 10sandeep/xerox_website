@@ -112,17 +112,17 @@ export function OrderFlow() {
               form.append("file", f.file);
               form.append("upload_preset", uploadPreset);
               form.append("folder", `printora-orders/${id}`);
-              form.append("public_id", `${f.id}-${f.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`);
+              // Use raw/upload for documents (PDF, DOCX, PPT)
+              const resourceType = (f.kind === "image") ? "image" : "raw";
               const res = await fetch(
-                `https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`,
+                `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
                 { method: "POST", body: form },
               );
-              if (res.ok) {
-                const json = await res.json() as { secure_url?: string };
-                if (json.secure_url) fileUrls[f.id] = json.secure_url;
-              }
-            } catch {
-              // Non-fatal: order proceeds even if upload fails
+              const json = await res.json() as { secure_url?: string; error?: { message: string } };
+              if (json.secure_url) fileUrls[f.id] = json.secure_url;
+              else console.error("Cloudinary upload error:", json.error?.message);
+            } catch (err) {
+              console.error("Cloudinary upload failed:", err);
             }
           }
         }

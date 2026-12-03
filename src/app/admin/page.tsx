@@ -759,27 +759,37 @@ export default function AdminPage() {
                         <span className="truncate font-mono text-sm font-semibold">{item.name}</span>
                         <div className="flex items-center gap-2 shrink-0">
                           {item.fileUrl && (
-                            <a
-                              href={item.fileUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-bw px-2.5 py-1 text-xs font-bold hover:bg-muted"
-                            >
-                              <ExternalLink className="size-3" />
-                              Open
-                            </a>
+                            <>
+                              <a
+                                href={item.fileUrl}
+                                download={item.name}
+                                className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-primary px-2.5 py-1 text-xs font-bold text-mtext hover:opacity-90"
+                              >
+                                <Printer className="size-3" />
+                                Download
+                              </a>
+                              <a
+                                href={item.fileUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-bw px-2.5 py-1 text-xs font-bold hover:bg-muted"
+                              >
+                                <ExternalLink className="size-3" />
+                                Open
+                              </a>
+                            </>
                           )}
                           <span className="text-primary font-bold">₹{item.price}</span>
                         </div>
                       </div>
 
-                      {/* Inline PDF viewer */}
+                      {/* Inline PDF viewer — use Google Docs viewer so raw Cloudinary URLs render */}
                       {item.fileUrl && (
                         <div className="w-full bg-muted/20">
                           <iframe
-                            src={`${item.fileUrl}#toolbar=1&navpanes=0&scrollbar=1&view=FitH`}
+                            src={`https://docs.google.com/viewer?url=${encodeURIComponent(item.fileUrl)}&embedded=true`}
                             className="w-full border-0"
-                            style={{ height: "520px" }}
+                            style={{ height: "560px" }}
                             title={item.name}
                           />
                         </div>
