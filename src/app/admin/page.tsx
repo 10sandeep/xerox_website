@@ -630,7 +630,7 @@ export default function AdminPage() {
       {/* Order Details Modal */}
       {selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-overlay/60 backdrop-blur-sm overflow-y-auto">
-          <div className="relative w-full max-w-2xl rounded-t-[18px] rounded-b-none sm:rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow sm:p-8 my-0 sm:my-8">
+          <div className="relative w-full max-w-4xl rounded-t-[18px] rounded-b-none sm:rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow sm:p-8 my-0 sm:my-8">
             {/* Header */}
             <div className="flex items-start gap-3 border-b-2 border-border pb-4">
               <div className="min-w-0 flex-1">
@@ -751,29 +751,48 @@ export default function AdminPage() {
                 <h4 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-3">
                   Print Items ({selectedOrder.items.length})
                 </h4>
-                <div className="space-y-3">
+                <div className="space-y-5">
                   {selectedOrder.items.map((item, idx) => (
-                    <div key={idx} className="rounded-base border-2 border-border bg-bw p-4">
-                      <div className="flex items-center justify-between font-semibold gap-2">
-                        <span className="truncate font-mono text-sm">{item.name}</span>
+                    <div key={idx} className="rounded-base border-2 border-border bg-bw overflow-hidden">
+                      {/* Item header */}
+                      <div className="flex items-center justify-between gap-2 px-4 py-3 border-b-2 border-border bg-muted/30">
+                        <span className="truncate font-mono text-sm font-semibold">{item.name}</span>
                         <div className="flex items-center gap-2 shrink-0">
-                          {item.fileUrl ? (
+                          {item.fileUrl && (
                             <a
                               href={item.fileUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-primary px-2.5 py-1 text-xs font-bold text-mtext hover:opacity-90"
+                              className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-bw px-2.5 py-1 text-xs font-bold hover:bg-muted"
                             >
-                              <Printer className="size-3" />
-                              Download PDF
+                              <ExternalLink className="size-3" />
+                              Open
                             </a>
-                          ) : (
-                            <span className="text-[10px] text-muted-foreground italic">No file</span>
                           )}
                           <span className="text-primary font-bold">₹{item.price}</span>
                         </div>
                       </div>
-                      <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-3">
+
+                      {/* Inline PDF viewer */}
+                      {item.fileUrl && (
+                        <div className="w-full bg-muted/20">
+                          <iframe
+                            src={`${item.fileUrl}#toolbar=1&navpanes=0&scrollbar=1&view=FitH`}
+                            className="w-full border-0"
+                            style={{ height: "520px" }}
+                            title={item.name}
+                          />
+                        </div>
+                      )}
+                      {!item.fileUrl && (
+                        <div className="flex items-center justify-center py-8 text-xs text-muted-foreground">
+                          <FileText className="size-5 mr-2 opacity-40" />
+                          File not available (order placed before file upload was enabled)
+                        </div>
+                      )}
+
+                      {/* Print specs */}
+                      <div className="px-4 py-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-3 border-t-2 border-border">
                         <div>
                           <span className="block font-medium text-text">Type:</span>
                           <span className="capitalize">{item.options.type}</span>
