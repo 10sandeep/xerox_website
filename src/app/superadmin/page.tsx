@@ -1,0 +1,813 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, useTransition } from "react";
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  FileText,
+  IndianRupee,
+  Loader2,
+  LogOut,
+  MapPin,
+  Package,
+  Phone,
+  Printer,
+  RefreshCw,
+  Search,
+  Shield,
+  Truck,
+  User,
+  Users,
+  X,
+  XCircle,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/misc";
+import { authService, type UserProfile } from "@/lib/services/auth";
+import { adminService, type AdminStats, type AdminUser } from "@/lib/services/admin";
+import type { OrderRecord, OrderStatus } from "@/types/order";
+
+// Super admin emails — must match NEXT_PUBLIC_ADMIN_EMAILS env var
+const ADMIN_EMAILS = (process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? "")
+  .split(",")
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
+
+const STATUS_CONFIG: Record<
+  OrderStatus,
+  {
+    label: string;
+    variant: "default" | "outline" | "muted" | "success" | "warning" | "destructive";
+    icon: typeof Clock;
+    next?: { status: OrderStatus; label: string; action: string };
+  }
+> = {
+  placed: { label: "Placed", variant: "warning", icon: Clock, next: { status: "accepted", label: "Accept Order", action: "Accept" } },
+  accepted: { label: "Accepted", variant: "default", icon: CheckCircle2, next: { status: "printing", label: "Start Printing", action: "Print" } },
+  printing: { label: "Printing", variant: "default", icon: Printer, next: { status: "printed", label: "Mark Printed", action: "Done Printing" } },
+  printed: { label: "Printed & Packed", variant: "muted", icon: Package, next: { status: "out_for_delivery", label: "Send for Delivery", action: "Dispatch" } },
+  out_for_delivery: { label: "Out for Delivery", variant: "default", icon: Truck, next: { status: "delivered", label: "Mark Delivered", action: "Deliver" } },
+  delivered: { label: "Delivered", variant: "success", icon: Check },
+  cancelled: { label: "Cancelled", variant: "destructive", icon: XCircle },
+};
+
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+const fmtDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+function StatCard({ label, value, sub, icon: Icon, color = "primary" }: {
+  label: string; value: string | number; sub?: string;
+  icon: typeof IndianRupee; color?: string;
+}) {
+  return (
+    <div className="rounded-[16px] border-2 border-border bg-bw p-4 sm:p-5 shadow-shadow">
+      <div className="flex items-center justify-between text-muted-foreground">
+        <span className="text-xs sm:text-sm font-semibold uppercase tracking-wider">{label}</span>
+        <div className={`grid size-8 place-items-center rounded-base border-2 border-border bg-${color}-soft`}>
+          <Icon className={`size-4 text-${color}`} />
+        </div>
+      </div>
+      <p className="mt-2 text-2xl sm:text-3xl font-bold font-heading">{value}</p>
+      {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
+    </div>
+  );
+}
+
+export default function SuperAdminPage() {
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+
+  const [activeTab, setActiveTab] = useState<"orders" | "revenue" | "users">("orders");
+  const [stats, setStats] = useState<AdminStats | null>(null);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [users, setUsers] = useState<AdminUser[]>([]);
+  const [selectedStatus, setSelectedStatus] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [userSearch, setUserSearch] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<OrderRecord | null>(null);
+  const [viewingUserId, setViewingUserId] = useState<string | null>(null);
+  const [viewingUserOrders, setViewingUserOrders] = useState<OrderRecord[]>([]);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+
+  useEffect(() => {
+    const update = () => {
+      setUser(authService.getUser());
+      setLoading(false);
+    };
+    update();
+    window.addEventListener("auth-changed", update);
+    return () => window.removeEventListener("auth-changed", update);
+  }, []);
+
+  const isSuperAdmin = Boolean(user && ADMIN_EMAILS.includes(user.email.toLowerCase()));
+
+  const loadDashboard = async () => {
+    if (!isSuperAdmin) return;
+    setIsRefreshing(true);
+    try {
+      const [statsRes, ordersRes] = await Promise.all([
+        adminService.getStats(),
+        adminService.getOrders(selectedStatus === "all" ? undefined : selectedStatus),
+      ]);
+      if (statsRes.ok && statsRes.data) setStats(statsRes.data);
+      if (ordersRes.ok && ordersRes.data) setOrders(ordersRes.data);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const loadUsers = async () => {
+    if (!isSuperAdmin) return;
+    const res = await adminService.getUsers();
+    if (res.ok && res.data) setUsers(res.data);
+  };
+
+  useEffect(() => {
+    if (isSuperAdmin) loadDashboard();
+  }, [isSuperAdmin, selectedStatus]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (isSuperAdmin && activeTab === "users" && users.length === 0) loadUsers();
+  }, [activeTab, isSuperAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoggingIn(true);
+    setLoginError(null);
+    const res = await authService.signInWithEmail(adminEmail, adminPassword);
+    setIsLoggingIn(false);
+    if (!res.ok) { setLoginError(res.error || "Login failed"); return; }
+    const email = res.data.user.email.toLowerCase();
+    if (!ADMIN_EMAILS.includes(email)) {
+      setLoginError("This account does not have Super Admin access.");
+      await authService.signOut();
+      return;
+    }
+    setUser(res.data.user);
+  };
+
+  const handleGoogleLogin = async () => {
+    setIsLoggingIn(true);
+    setLoginError(null);
+    const res = await authService.signInWithGoogle();
+    setIsLoggingIn(false);
+    if (!res.ok) { setLoginError(res.error || "Google login failed"); return; }
+    const email = res.data.user.email.toLowerCase();
+    if (!ADMIN_EMAILS.includes(email)) {
+      setLoginError("This Google account does not have Super Admin access.");
+      await authService.signOut();
+      return;
+    }
+    setUser(res.data.user);
+  };
+
+  const handleStatusChange = async (orderId: string, nextStatus: OrderStatus) => {
+    setActionError(null);
+    const res = await adminService.updateStatus(orderId, nextStatus);
+    if (!res.ok) { setActionError(res.error || "Failed to update status"); return; }
+    setActionSuccess(`Order ${orderId} → ${STATUS_CONFIG[nextStatus].label}`);
+    startTransition(() => {
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o)));
+      setViewingUserOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o)));
+      if (selectedOrder?.id === orderId) setSelectedOrder((p) => p ? { ...p, status: nextStatus } : null);
+    });
+    loadDashboard();
+  };
+
+  const viewUserOrders = async (userId: string) => {
+    setViewingUserId(userId);
+    const res = await adminService.getOrders(undefined, userId);
+    if (res.ok && res.data) setViewingUserOrders(res.data);
+  };
+
+  const filteredOrders = (viewingUserId ? viewingUserOrders : orders).filter((o) => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      o.id.toLowerCase().includes(q) ||
+      o.address.fullName.toLowerCase().includes(q) ||
+      o.address.phone.includes(q) ||
+      o.address.pincode.includes(q)
+    );
+  });
+
+  const filteredUsers = users.filter((u) => {
+    if (!userSearch) return true;
+    const q = userSearch.toLowerCase();
+    return u.email.toLowerCase().includes(q) || u.displayName.toLowerCase().includes(q);
+  });
+
+  const activeOrdersCount =
+    (stats?.byStatus.placed ?? 0) + (stats?.byStatus.accepted ?? 0) +
+    (stats?.byStatus.printing ?? 0) + (stats?.byStatus.out_for_delivery ?? 0);
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <Loader2 className="size-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // ── LOGIN SCREEN ────────────────────────────────────────────────────────────
+  if (!isSuperAdmin) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-[18px] border-2 border-border bg-bw p-6 shadow-shadow sm:p-8">
+          <div className="mb-6 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Shield className="size-5 text-primary" />
+              <span className="rounded-base border-2 border-border bg-main px-3 py-1 text-xs font-bold uppercase tracking-wider text-mtext">
+                Super Admin
+              </span>
+            </div>
+            <Link href="/" className="text-sm font-semibold text-muted-foreground hover:text-text hover:underline">
+              ← Back to Site
+            </Link>
+          </div>
+
+          <h1 className="text-2xl font-bold font-heading">Super Admin Sign In</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Only authorised super-admin accounts can access this portal.
+          </p>
+
+          {loginError && (
+            <div className="mt-4 flex items-center gap-2 rounded-base border-2 border-border bg-destructive-soft p-3 text-sm font-medium">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>{loginError}</span>
+            </div>
+          )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="mt-6 w-full gap-2"
+            onClick={handleGoogleLogin}
+            disabled={isLoggingIn}
+          >
+            {isLoggingIn ? <Loader2 className="size-4 animate-spin" /> : (
+              <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+            )}
+            Continue with Google
+          </Button>
+
+          <div className="my-4 flex items-center gap-3">
+            <div className="h-px flex-1 bg-border" />
+            <span className="text-xs text-muted-foreground">or email</span>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+
+          <form onSubmit={handleLogin} className="grid gap-4">
+            <div>
+              <label className="block text-sm font-semibold mb-1" htmlFor="sadmin-email">Email</label>
+              <input id="sadmin-email" type="email" required value={adminEmail}
+                onChange={(e) => setAdminEmail(e.target.value)} placeholder="admin@example.com"
+                className="w-full rounded-base border-2 border-border bg-bw px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold mb-1" htmlFor="sadmin-password">Password</label>
+              <input id="sadmin-password" type="password" required value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)} placeholder="••••••••"
+                className="w-full rounded-base border-2 border-border bg-bw px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main" />
+            </div>
+            <Button type="submit" size="lg" className="w-full" disabled={isLoggingIn}>
+              {isLoggingIn && <Loader2 className="size-4 animate-spin" />}
+              Sign in
+            </Button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // ── DASHBOARD ───────────────────────────────────────────────────────────────
+  return (
+    <div className="min-h-screen pb-16">
+      {/* Top bar */}
+      <header className="sticky top-0 z-40 border-b-2 border-border bg-bw/90 backdrop-blur-md px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link href="/" className="font-heading text-xl font-bold tracking-tight">
+              Printora<span className="text-primary">.</span>
+            </Link>
+            <span className="flex items-center gap-1 rounded-base border-2 border-border bg-main px-2.5 py-0.5 text-xs font-heading uppercase text-mtext shadow-sm">
+              <Shield className="size-3" /> Super Admin
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={() => { loadDashboard(); if (activeTab === "users") loadUsers(); }}
+              disabled={isRefreshing}
+              className="flex items-center gap-1.5 rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted neo-press">
+              <RefreshCw className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`} />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+            <Link href="/admin" target="_blank"
+              className="hidden sm:flex items-center gap-1 rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted">
+              Partner Portal <ExternalLink className="size-3" />
+            </Link>
+            <Link href="/" target="_blank"
+              className="hidden sm:flex items-center gap-1 rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted">
+              View Store <ExternalLink className="size-3" />
+            </Link>
+            <div className="flex items-center gap-2 border-l-2 border-border pl-2 sm:pl-3">
+              <span className="hidden sm:inline text-xs font-medium text-muted-foreground">
+                {user?.email}
+              </span>
+              <button onClick={async () => { await authService.signOut(); setUser(null); }}
+                className="flex items-center gap-1 rounded-base border-2 border-border bg-destructive-soft px-2.5 py-1 text-xs font-semibold text-destructive hover:bg-destructive/20">
+                <LogOut className="size-3.5" />
+                <span className="hidden sm:inline">Sign out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 pt-6 sm:pt-8">
+        {/* Toasts */}
+        {actionSuccess && (
+          <div className="mb-5 flex items-center justify-between rounded-base border-2 border-border bg-success-soft p-3 text-sm font-semibold shadow-shadow">
+            <div className="flex items-center gap-2"><CheckCircle2 className="size-4" />{actionSuccess}</div>
+            <button onClick={() => setActionSuccess(null)}><X className="size-4" /></button>
+          </div>
+        )}
+        {actionError && (
+          <div className="mb-5 flex items-center justify-between rounded-base border-2 border-border bg-destructive-soft p-3 text-sm font-semibold shadow-shadow">
+            <div className="flex items-center gap-2"><AlertCircle className="size-4" />{actionError}</div>
+            <button onClick={() => setActionError(null)}><X className="size-4" /></button>
+          </div>
+        )}
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <StatCard label="Total Revenue" value={`₹${(stats?.totalRevenue ?? 0).toLocaleString("en-IN")}`} sub="All paid & COD orders" icon={IndianRupee} color="primary" />
+          <StatCard label="All Orders" value={stats?.totalOrders ?? 0} sub="Lifetime volume" icon={Package} color="main" />
+          <StatCard label="In Progress" value={activeOrdersCount} sub="Needs action" icon={Printer} color="warning" />
+          <StatCard label="Customers" value={stats?.totalUsers ?? 0} sub="Registered accounts" icon={Users} color="primary" />
+        </div>
+
+        {/* Tabs */}
+        <div className="mt-8 flex gap-1 border-b-2 border-border">
+          {(["orders", "revenue", "users"] as const).map((tab) => (
+            <button key={tab} onClick={() => setActiveTab(tab)}
+              className={`px-4 py-2.5 text-sm font-semibold capitalize transition-colors cursor-pointer ${
+                activeTab === tab
+                  ? "border-b-2 border-primary text-primary"
+                  : "text-muted-foreground hover:text-text"
+              }`}>
+              {tab === "users" ? "Users & Accounts" : tab === "revenue" ? "Revenue Breakdown" : "Orders"}
+            </button>
+          ))}
+        </div>
+
+        {/* ── ORDERS TAB ── */}
+        {activeTab === "orders" && (
+          <div className="mt-6 rounded-[18px] border-2 border-border bg-bw p-4 sm:p-6 shadow-shadow">
+            {viewingUserId && (
+              <div className="mb-4 flex items-center gap-2 rounded-base border-2 border-border bg-primary-soft px-3 py-2 text-sm">
+                <User className="size-4 text-primary" />
+                <span className="font-semibold">Showing orders for user: <code className="font-mono">{viewingUserId}</code></span>
+                <button onClick={() => { setViewingUserId(null); setViewingUserOrders([]); }}
+                  className="ml-auto text-xs font-bold text-primary hover:underline cursor-pointer">
+                  Clear filter ×
+                </button>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-xl font-bold font-heading">Print Orders</h2>
+                <p className="text-xs text-muted-foreground">Manage, advance status, coordinate delivery.</p>
+              </div>
+              <div className="relative w-full sm:w-72">
+                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <input type="text" placeholder="Search ID, name, phone…" value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full rounded-base border-2 border-border bg-bw pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main" />
+                {searchQuery && (
+                  <button onClick={() => setSearchQuery("")} className="absolute right-2.5 top-1/2 -translate-y-1/2">
+                    <X className="size-3.5 text-muted-foreground" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Status filter tabs */}
+            <div className="mt-4 flex flex-wrap gap-1.5 border-b-2 border-border pb-4">
+              {[
+                { id: "all", label: "All", count: stats?.totalOrders ?? 0 },
+                { id: "placed", label: "Placed", count: stats?.byStatus.placed ?? 0 },
+                { id: "accepted", label: "Accepted", count: stats?.byStatus.accepted ?? 0 },
+                { id: "printing", label: "Printing", count: stats?.byStatus.printing ?? 0 },
+                { id: "printed", label: "Printed", count: stats?.byStatus.printed ?? 0 },
+                { id: "out_for_delivery", label: "Out for Delivery", count: stats?.byStatus.out_for_delivery ?? 0 },
+                { id: "delivered", label: "Delivered", count: stats?.byStatus.delivered ?? 0 },
+                { id: "cancelled", label: "Cancelled", count: stats?.byStatus.cancelled ?? 0 },
+              ].map((tab) => (
+                <button key={tab.id} onClick={() => setSelectedStatus(tab.id)}
+                  className={`flex items-center gap-1.5 rounded-full border-2 border-border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                    selectedStatus === tab.id ? "bg-main text-mtext shadow-sm" : "bg-bw text-muted-foreground hover:bg-muted"
+                  }`}>
+                  {tab.label}
+                  <span className="rounded-full bg-bw/80 px-1.5 text-[10px] text-text font-bold">{tab.count}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4">
+              {filteredOrders.length === 0 ? (
+                <div className="py-12 text-center">
+                  <Package className="mx-auto size-10 text-muted-foreground opacity-40" />
+                  <p className="mt-3 font-semibold">No orders found</p>
+                  <p className="text-xs text-muted-foreground">Try clearing filters</p>
+                </div>
+              ) : (
+                <div className="divide-y-2 divide-border">
+                  {filteredOrders.map((order) => {
+                    const sc = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.placed;
+                    const Icon = sc.icon;
+                    return (
+                      <div key={order.id} className="flex flex-col gap-3 py-4 hover:bg-muted/20 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="grid gap-1 min-w-[220px]">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-sm font-bold">{order.id}</span>
+                            <Badge variant={sc.variant} className="gap-1 text-[11px]">
+                              <Icon className="size-3" />{sc.label}
+                            </Badge>
+                          </div>
+                          <span className="text-xs text-muted-foreground">{fmt(order.createdAt)}</span>
+                        </div>
+
+                        <div className="grid gap-1 flex-1 text-sm">
+                          <div className="flex items-center gap-2 font-medium">
+                            <User className="size-3.5 text-muted-foreground" />{order.address.fullName}
+                            <a href={`tel:${order.address.phone}`} className="inline-flex items-center gap-1 text-xs text-primary font-mono hover:underline">
+                              <Phone className="size-3" />{order.address.phone}
+                            </a>
+                          </div>
+                          <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                            <MapPin className="size-3.5 shrink-0 mt-0.5" />
+                            <span className="line-clamp-1">{order.address.addressLine} · {order.address.pincode}</span>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-1 text-sm min-w-[160px]">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold">
+                            <FileText className="size-3.5 text-muted-foreground" />
+                            {order.items.length} file(s) · {order.items.reduce((s, i) => s + (i.pages || 0), 0)} pages
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-base font-bold font-heading">₹{order.total}</span>
+                            <span className={`rounded-sm px-1.5 py-0.5 text-[10px] uppercase font-bold ${
+                              order.paymentStatus === "paid" ? "bg-success-soft text-text"
+                              : order.paymentMethod === "cod" ? "bg-primary-soft text-text"
+                              : "bg-warning-soft text-text"
+                            }`}>
+                              {order.paymentMethod.toUpperCase()} · {order.paymentStatus}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-1 lg:pt-0">
+                          {sc.next && (
+                            <Button size="sm" className="text-xs h-8"
+                              onClick={() => handleStatusChange(order.id, sc.next!.status)}>
+                              {sc.next.action}
+                            </Button>
+                          )}
+                          <button onClick={() => setSelectedOrder(order)}
+                            className="rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted neo-press cursor-pointer">
+                            Details
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ── REVENUE TAB ── */}
+        {activeTab === "revenue" && (
+          <div className="mt-6 grid gap-5">
+            {/* Fee breakdown cards */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="rounded-[16px] border-2 border-border bg-bw p-5 shadow-shadow">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Printing Revenue</p>
+                <p className="mt-2 text-3xl font-bold font-heading text-primary">
+                  ₹{(stats?.printingRevenue ?? 0).toLocaleString("en-IN")}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">Pages × rate across all orders</p>
+              </div>
+              <div className="rounded-[16px] border-2 border-border bg-bw p-5 shadow-shadow">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Delivery Revenue</p>
+                <p className="mt-2 text-3xl font-bold font-heading">
+                  ₹{(stats?.deliveryRevenue ?? 0).toLocaleString("en-IN")}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">Delivery charges collected</p>
+              </div>
+              <div className="rounded-[16px] border-2 border-border bg-bw p-5 shadow-shadow">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Platform Fee</p>
+                <p className="mt-2 text-3xl font-bold font-heading">
+                  ₹{(stats?.platformRevenue ?? 0).toLocaleString("en-IN")}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">₹5 per order</p>
+              </div>
+            </div>
+
+            {/* Payment method breakdown */}
+            <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
+              <h3 className="font-bold font-heading mb-4">By Payment Method</h3>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {Object.entries(stats?.byPaymentMethod ?? {}).map(([method, count]) => (
+                  <div key={method} className="rounded-base border-2 border-border bg-muted/40 p-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{method}</p>
+                    <p className="mt-1 text-2xl font-bold font-heading">{count}</p>
+                    <p className="text-xs text-muted-foreground">orders</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Payment status breakdown */}
+            <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
+              <h3 className="font-bold font-heading mb-4">By Payment Status</h3>
+              <div className="divide-y-2 divide-border">
+                {Object.entries(stats?.byPaymentStatus ?? {}).map(([status, { count, revenue }]) => (
+                  <div key={status} className="flex items-center justify-between py-3 text-sm">
+                    <div className="flex items-center gap-3">
+                      <span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-bold uppercase ${
+                        status === "paid" ? "bg-success-soft" : status === "cod" ? "bg-primary-soft" : "bg-warning-soft"
+                      }`}>{status}</span>
+                      <span className="text-muted-foreground">{count} orders</span>
+                    </div>
+                    <span className="font-bold font-heading">₹{revenue.toLocaleString("en-IN")}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Orders by status */}
+            <div className="rounded-[18px] border-2 border-border bg-bw p-5 shadow-shadow">
+              <h3 className="font-bold font-heading mb-4">Orders by Status</h3>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {Object.entries(stats?.byStatus ?? {}).map(([status, count]) => {
+                  const sc = STATUS_CONFIG[status as OrderStatus];
+                  return (
+                    <div key={status} className="flex items-center justify-between rounded-base border-2 border-border bg-muted/40 px-3 py-2.5">
+                      <span className="text-sm font-semibold">{sc?.label ?? status}</span>
+                      <span className="text-xl font-bold font-heading">{count}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── USERS TAB ── */}
+        {activeTab === "users" && (
+          <div className="mt-6 rounded-[18px] border-2 border-border bg-bw p-4 sm:p-6 shadow-shadow">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-xl font-bold font-heading">All Accounts</h2>
+                <p className="text-xs text-muted-foreground">{users.length} registered users</p>
+              </div>
+              <div className="relative w-full sm:w-72">
+                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <input type="text" placeholder="Search email or name…" value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  className="w-full rounded-base border-2 border-border bg-bw pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main" />
+              </div>
+            </div>
+
+            <div className="mt-4 divide-y-2 divide-border">
+              {filteredUsers.length === 0 ? (
+                <div className="py-12 text-center">
+                  <Users className="mx-auto size-10 text-muted-foreground opacity-40" />
+                  <p className="mt-3 font-semibold">No users found</p>
+                </div>
+              ) : (
+                filteredUsers.map((u) => (
+                  <div key={u.id} className="flex flex-col gap-3 py-4 hover:bg-muted/20 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {u.photoURL ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={u.photoURL} alt="" className="size-9 rounded-full border-2 border-border shrink-0" />
+                      ) : (
+                        <div className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-border bg-muted">
+                          <User className="size-4 text-muted-foreground" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-semibold truncate">{u.displayName || "(no name)"}</p>
+                        <p className="text-xs text-muted-foreground truncate">{u.email}</p>
+                        <p className="text-[11px] text-muted-foreground">Joined {fmtDate(u.createdAt)}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-sm shrink-0">
+                      <div className="text-center">
+                        <p className="font-bold font-heading">{u.orderCount}</p>
+                        <p className="text-xs text-muted-foreground">Orders</p>
+                      </div>
+                      <div className="text-center">
+                        <p className="font-bold font-heading">₹{u.totalSpent.toLocaleString("en-IN")}</p>
+                        <p className="text-xs text-muted-foreground">Spent</p>
+                      </div>
+                      {ADMIN_EMAILS.includes(u.email.toLowerCase()) && (
+                        <span className="flex items-center gap-1 rounded-base border-2 border-border bg-main px-2 py-0.5 text-[10px] font-bold uppercase text-mtext">
+                          <Shield className="size-3" /> Admin
+                        </span>
+                      )}
+                      <button
+                        onClick={() => { setActiveTab("orders"); viewUserOrders(u.id); }}
+                        className="rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted neo-press cursor-pointer whitespace-nowrap">
+                        View Orders
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Order Details Modal */}
+      {selectedOrder && (
+        <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto">
+          <div className="relative my-8 w-full max-w-2xl rounded-[18px] border-2 border-border bg-bw p-6 shadow-shadow sm:p-8">
+            <div className="flex items-center justify-between border-b-2 border-border pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-xl font-bold font-heading">Order {selectedOrder.id}</h3>
+                  <Badge variant={STATUS_CONFIG[selectedOrder.status]?.variant ?? "default"}>
+                    {STATUS_CONFIG[selectedOrder.status]?.label}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">Placed on {fmt(selectedOrder.createdAt)}</p>
+              </div>
+              <button onClick={() => setSelectedOrder(null)}
+                className="grid size-8 place-items-center rounded-base border-2 border-transparent hover:border-border cursor-pointer">
+                <X className="size-5" />
+              </button>
+            </div>
+
+            <div className="mt-6 space-y-6 max-h-[70vh] overflow-y-auto pr-1">
+              {/* Actions */}
+              <div className="rounded-base border-2 border-border bg-muted/30 p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Status Actions</p>
+                <div className="flex flex-wrap gap-2">
+                  {STATUS_CONFIG[selectedOrder.status]?.next && (
+                    <Button size="sm"
+                      onClick={() => handleStatusChange(selectedOrder.id, STATUS_CONFIG[selectedOrder.status]!.next!.status)}>
+                      Advance → {STATUS_CONFIG[selectedOrder.status]!.next!.label}
+                    </Button>
+                  )}
+                  {selectedOrder.status !== "delivered" && selectedOrder.status !== "cancelled" && (
+                    <button
+                      onClick={() => confirm(`Cancel order ${selectedOrder.id}?`) && handleStatusChange(selectedOrder.id, "cancelled")}
+                      className="rounded-base border-2 border-border bg-destructive-soft px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/20 cursor-pointer">
+                      Cancel Order
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Customer */}
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Customer & Delivery</h4>
+                <div className="rounded-base border-2 border-border bg-bw p-4 space-y-2 text-sm">
+                  {[
+                    ["Name", selectedOrder.address.fullName],
+                    ["Phone", selectedOrder.address.phone],
+                    ["Address", selectedOrder.address.addressLine],
+                    ["Location", selectedOrder.address.locationType],
+                    ["Pincode", selectedOrder.address.pincode],
+                    ...(selectedOrder.address.landmark ? [["Landmark", selectedOrder.address.landmark]] : []),
+                    ...(selectedOrder.address.instructions ? [["Instructions", selectedOrder.address.instructions]] : []),
+                  ].map(([k, v]) => (
+                    <div key={k} className="flex justify-between gap-4">
+                      <span className="text-muted-foreground shrink-0">{k}:</span>
+                      <span className="font-semibold text-right">{v}</span>
+                    </div>
+                  ))}
+                  <div className="pt-2 border-t border-border flex justify-end">
+                    <a href={`https://www.google.com/maps?q=${selectedOrder.address.lat},${selectedOrder.address.lng}`}
+                      target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-primary font-semibold hover:underline">
+                      <MapPin className="size-3.5" /> View on Google Maps
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              {/* Items */}
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">
+                  Print Items ({selectedOrder.items.length})
+                </h4>
+                <div className="space-y-2">
+                  {selectedOrder.items.map((item, i) => (
+                    <div key={i} className="rounded-base border-2 border-border bg-bw p-3">
+                      <div className="flex justify-between font-semibold">
+                        <span className="truncate pr-2 font-mono text-sm">{item.name}</span>
+                        <span className="text-primary">₹{item.price}</span>
+                      </div>
+                      <div className="mt-2 grid grid-cols-2 gap-1.5 text-xs text-muted-foreground sm:grid-cols-3">
+                        {item.options.type === "document" ? (
+                          <>
+                            <span>{item.options.colorMode === "bw" ? "B&W" : "Color"}</span>
+                            <span className="capitalize">{item.options.sides}-sided</span>
+                            <span>{item.options.paperSize} · {item.options.copies} copy</span>
+                            <span>{item.pages} pages</span>
+                            <span className="capitalize">{item.options.binding} binding</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>{item.options.photoSize}</span>
+                            <span className="capitalize">{item.options.finish}</span>
+                            <span>{item.options.copies} copies</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Fee Breakdown */}
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Fee Breakdown</h4>
+                <div className="rounded-base border-2 border-border bg-bw p-4 space-y-1.5 text-sm">
+                  {(
+                    [
+                      ["Printing", (selectedOrder as unknown as Record<string, number>).itemsTotal],
+                      ["Delivery", (selectedOrder as unknown as Record<string, number>).deliveryFee],
+                      ["Platform Fee", (selectedOrder as unknown as Record<string, number>).platformFee],
+                    ] as [string, number | undefined][]
+                  ).filter(([, val]) => val !== undefined).map(([label, val]) => (
+                    <div key={label} className="flex justify-between">
+                      <span className="text-muted-foreground">{label}:</span>
+                      <span>₹{Number(val)}</span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between pt-2 border-t border-border font-bold text-base">
+                    <span>Total:</span>
+                    <span className="text-primary font-heading">₹{selectedOrder.total}</span>
+                  </div>
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>Payment:</span>
+                    <span className="font-semibold uppercase">{selectedOrder.paymentMethod} · {selectedOrder.paymentStatus}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Timeline */}
+              <div>
+                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Status Timeline</h4>
+                <div className="rounded-base border-2 border-border bg-bw p-4">
+                  <ol className="relative border-l-2 border-border ml-2 space-y-4">
+                    {selectedOrder.statusHistory.map((h, i) => (
+                      <li key={i} className="ml-4">
+                        <div className="absolute -left-1.5 mt-1 size-3 rounded-full border-2 border-border bg-main" />
+                        <p className="text-sm font-bold">{STATUS_CONFIG[h.status]?.label ?? h.status}</p>
+                        <time className="text-xs text-muted-foreground">{fmt(h.at)}</time>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end border-t-2 border-border pt-4">
+              <Button variant="outline" size="sm" onClick={() => setSelectedOrder(null)}>Close</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
