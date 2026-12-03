@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   images: { formats: ["image/avif", "image/webp"] },
+  serverExternalPackages: ["mongoose", "firebase-admin"],
 
   async headers() {
     return [
