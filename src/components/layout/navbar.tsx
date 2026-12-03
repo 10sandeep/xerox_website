@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight, LogOut, User } from "lucide-react";
 import { motion } from "motion/react";
@@ -134,10 +134,16 @@ function DesktopNavItems() {
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mobileAtmOpen, setMobileAtmOpen] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const items = siteConfig.nav as unknown as NavItem[];
+
+  const handleSignOut = async () => {
+    await authService.signOut();
+    router.push("/");
+  };
 
   useEffect(() => setIsMobileMenuOpen(false), [pathname]);
 
@@ -169,7 +175,7 @@ export function Navbar() {
               </span>
               <button
                 type="button"
-                onClick={() => authService.signOut()}
+                onClick={handleSignOut}
                 aria-label="Sign out"
                 title="Sign out"
                 className="grid size-9 cursor-pointer place-items-center rounded-full border-2 border-transparent text-muted-foreground hover:border-border hover:bg-bw hover:text-text"
@@ -253,8 +259,8 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => {
-                    authService.signOut();
                     setIsMobileMenuOpen(false);
+                    handleSignOut();
                   }}
                   className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-destructive hover:bg-destructive-soft"
                 >
