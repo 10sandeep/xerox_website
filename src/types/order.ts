@@ -80,7 +80,7 @@ export interface OrderRecord {
   createdAt: string;
   status: OrderStatus;
   statusHistory: { status: OrderStatus; at: string }[];
-  items: { name: string; kind: FileKind; pages: number; options: PrintOptions; price: number }[];
+  items: { name: string; kind: FileKind; pages: number; options: PrintOptions; price: number; fileUrl?: string }[];
   address: DeliveryAddress;
   paymentMethod: PaymentMethod;
   paymentStatus: "pending" | "paid" | "cod";

@@ -10,6 +10,8 @@ import { generateOrderId, orderService } from "@/lib/services/orders";
 import { authService } from "@/lib/services/auth";
 import { paymentMethods, paymentService } from "@/lib/services/payments";
 import { storageService } from "@/lib/services/storage";
+import { storage } from "@/lib/firebase";
+import { ref, uploadBytesResumable, getDownloadURL } from "firebase/storage";
 import { useOrder } from "@/lib/store/order-store";
 import { formatINR } from "@/lib/utils";
 import type { DeliveryAddress, OrderRecord } from "@/types/order";
@@ -102,13 +104,25 @@ export function OrderFlow() {
       if (!createdOrder) {
         const id = generateOrderId();
 
+        // Upload files to Firebase Storage and collect download URLs
+        const fileUrls: Record<string, string> = {};
+        for (const f of order.files) {
+          try {
+            const storageRef = ref(storage, `orders/${id}/${f.id}-${f.name}`);
+            await new Promise<void>((resolve, reject) => {
+              const task = uploadBytesResumable(storageRef, f.file);
+              task.on("state_changed", undefined, reject, () => resolve());
+            });
+            fileUrls[f.id] = await getDownloadURL(storageRef);
+          } catch {
+            // Non-fatal: order proceeds even if upload fails
+          }
+        }
+
+        // Also try legacy storageService if configured
         if (storageService.isConfigured && authService.isSignedIn()) {
           for (const f of order.files) {
-            const up = await storageService.uploadOrderFile(f.file, `orders/${id}/${f.id}-${f.name}`);
-            if (!up.ok) {
-              setPayError(`Upload failed for ${f.name}: ${up.error}`);
-              return;
-            }
+            await storageService.uploadOrderFile(f.file, `orders/${id}/${f.id}-${f.name}`);
           }
         }
 
@@ -120,7 +134,7 @@ export function OrderFlow() {
           statusHistory: [{ status: "placed", at: now }],
           items: order.files.map((f) => {
             const e = estimateFile(f);
-            return { name: f.name, kind: f.kind, pages: e.pages, options: f.options, price: e.total };
+            return { name: f.name, kind: f.kind, pages: e.pages, options: f.options, price: e.total, ...(fileUrls[f.id] ? { fileUrl: fileUrls[f.id] } : {}) };
           }),
           address: order.address as DeliveryAddress,
           paymentMethod: order.paymentMethod,

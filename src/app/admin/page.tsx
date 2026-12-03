@@ -558,12 +558,30 @@ export default function AdminPage() {
 
                       {/* Middle-Right: Items & Total */}
                       <div className="grid gap-1 text-sm min-w-[160px]">
-                        <div className="flex items-center gap-1.5 text-xs font-semibold">
-                          <FileText className="size-3.5 text-muted-foreground" />
+                        <div className="flex items-center gap-1.5 text-xs font-semibold flex-wrap">
+                          <FileText className="size-3.5 text-muted-foreground shrink-0" />
                           <span>
                             {order.items.length} {order.items.length === 1 ? "file" : "files"} (
                             {order.items.reduce((acc, it) => acc + (it.pages || 0), 0)} pages)
                           </span>
+                          {order.items.some((it) => it.fileUrl) && (
+                            <span className="flex gap-1 flex-wrap">
+                              {order.items.filter((it) => it.fileUrl).map((it, i) => (
+                                <a
+                                  key={i}
+                                  href={it.fileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-0.5 rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-mtext hover:opacity-80"
+                                  title={it.name}
+                                >
+                                  <Printer className="size-2.5" />
+                                  {i + 1}
+                                </a>
+                              ))}
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-base font-bold font-heading">₹{order.total}</span>
@@ -736,9 +754,24 @@ export default function AdminPage() {
                 <div className="space-y-3">
                   {selectedOrder.items.map((item, idx) => (
                     <div key={idx} className="rounded-base border-2 border-border bg-bw p-4">
-                      <div className="flex items-center justify-between font-semibold">
-                        <span className="truncate pr-2 font-mono text-sm">{item.name}</span>
-                        <span className="text-primary font-bold">₹{item.price}</span>
+                      <div className="flex items-center justify-between font-semibold gap-2">
+                        <span className="truncate font-mono text-sm">{item.name}</span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {item.fileUrl ? (
+                            <a
+                              href={item.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-primary px-2.5 py-1 text-xs font-bold text-mtext hover:opacity-90"
+                            >
+                              <Printer className="size-3" />
+                              Download PDF
+                            </a>
+                          ) : (
+                            <span className="text-[10px] text-muted-foreground italic">No file</span>
+                          )}
+                          <span className="text-primary font-bold">₹{item.price}</span>
+                        </div>
                       </div>
                       <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:grid-cols-3">
                         <div>
