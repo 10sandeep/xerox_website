@@ -9,6 +9,7 @@
  *   4. Only treat the payment as paid once the backend signature check passes
  */
 import type { PaymentMethod } from "@/types/order";
+import { auth } from "@/lib/firebase";
 import { authService } from "./auth";
 import { integrations, notConfigured, type ServiceResult } from "./integrations";
 
@@ -103,8 +104,9 @@ export const paymentService = {
       return notConfigured(integrations.paymentProvider === "cashfree" ? "Cashfree payments" : "Razorpay payments");
     }
 
-    const token = authService.getToken();
-    if (!token) {
+    // Ensure we have a fresh Firebase token for the payment
+    const firebaseUser = auth.currentUser;
+    if (!firebaseUser && !authService.getToken()) {
       return { ok: false, error: "Please log in to pay online, or select Pay on delivery." };
     }
 
