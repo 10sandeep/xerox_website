@@ -522,6 +522,7 @@ export default function BeamWordmarkFooter({
       onPointerMove={onPointer}
       onPointerEnter={onPointer}
       onPointerLeave={onPointer}
+      suppressHydrationWarning
     >
       <style>{CSS}</style>
       <div className="bwf-rule" aria-hidden="true" />
