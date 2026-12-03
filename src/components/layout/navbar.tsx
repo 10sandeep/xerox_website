@@ -59,7 +59,7 @@ function DropdownItem({ item }: { item: NavItem & { children: NavChild[] } }) {
     >
       <Link
         href={item.href}
-        className="relative flex items-center gap-1 px-4 py-2 text-base font-bold text-neutral-700 hover:text-neutral-900 dark:text-neutral-300"
+        className="relative flex items-center gap-1 px-2.5 py-2 text-sm font-bold text-neutral-700 hover:text-neutral-900 dark:text-neutral-300"
       >
         {item.label}
         <ChevronDown
@@ -116,7 +116,7 @@ function DesktopNavItems() {
             key={idx}
             href={item.href}
             onMouseEnter={() => setHovered(idx)}
-            className="relative px-4 py-2 text-base font-bold text-neutral-700 hover:text-neutral-900 dark:text-neutral-300"
+            className="relative px-2.5 py-2 text-sm font-bold text-neutral-700 hover:text-neutral-900 dark:text-neutral-300"
           >
             {hovered === idx && (
               <motion.div
