@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminDb, isAdminOrPartner, verifyToken } from "@/lib/firebase-admin";
+import { isAdminOrPartner, verifyToken } from "@/lib/firebase-admin";
+import { connectDB } from "@/lib/mongodb";
+import { Order } from "@/lib/models/order";
 
 export async function GET(req: NextRequest) {
   try {
@@ -8,52 +10,51 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const db = adminDb();
-    const snap = await db.collection("orders").get();
-    const orders = snap.docs.map((d) => d.data());
-
-    const totalOrders = orders.length;
-    const totalRevenue = orders.reduce((s, o) => s + (o.total ?? 0), 0);
-    const printingRevenue = orders.reduce((s, o) => s + (o.itemsTotal ?? 0), 0);
-    const deliveryRevenue = orders.reduce((s, o) => s + (o.deliveryFee ?? 0), 0);
-    const platformRevenue = orders.reduce((s, o) => s + (o.platformFee ?? 0), 0);
+    await connectDB();
+    const orders = await Order.find({}).lean();
 
     const byStatus: Record<string, number> = {};
-    for (const o of orders) {
-      const s = o.status ?? "unknown";
-      byStatus[s] = (byStatus[s] ?? 0) + 1;
-    }
-
     const byPaymentMethod: Record<string, number> = {};
-    for (const o of orders) {
-      const m = o.paymentMethod ?? "unknown";
-      byPaymentMethod[m] = (byPaymentMethod[m] ?? 0) + 1;
-    }
-
     const byPaymentStatus: Record<string, { count: number; revenue: number }> = {};
+    const userIds = new Set<string>();
+
+    let totalRevenue = 0;
+    let printingRevenue = 0;
+    let deliveryRevenue = 0;
+    let platformRevenue = 0;
+
     for (const o of orders) {
+      totalRevenue += o.total ?? 0;
+      printingRevenue += (o as { itemsTotal?: number }).itemsTotal ?? 0;
+      deliveryRevenue += (o as { deliveryFee?: number }).deliveryFee ?? 0;
+      platformRevenue += (o as { platformFee?: number }).platformFee ?? 0;
+
+      byStatus[o.status] = (byStatus[o.status] ?? 0) + 1;
+      byPaymentMethod[o.paymentMethod] = (byPaymentMethod[o.paymentMethod] ?? 0) + 1;
+
       const ps = o.paymentStatus ?? "unknown";
       if (!byPaymentStatus[ps]) byPaymentStatus[ps] = { count: 0, revenue: 0 };
       byPaymentStatus[ps].count++;
       byPaymentStatus[ps].revenue += o.total ?? 0;
+
+      if ((o as { userId?: string }).userId) userIds.add((o as { userId?: string }).userId!);
     }
 
-    // Recent 10 orders
-    const recentOrders = orders
-      .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
-      .slice(0, 10);
-
-    // User count via Auth
-    let totalUsers = 0;
+    // Try to get real user count from Firebase Admin Auth
+    let totalUsers = userIds.size;
     try {
       const { adminAuth } = await import("@/lib/firebase-admin");
       const list = await adminAuth().listUsers(1000);
       totalUsers = list.users.length;
     } catch {}
 
+    const recentOrders = [...orders]
+      .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
+      .slice(0, 10);
+
     return NextResponse.json({
       data: {
-        totalOrders,
+        totalOrders: orders.length,
         totalRevenue,
         printingRevenue,
         deliveryRevenue,
@@ -67,7 +68,7 @@ export async function GET(req: NextRequest) {
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed";
-    if (msg.includes("token") || msg.includes("Forbidden")) {
+    if (msg.includes("token") || msg.includes("Forbidden") || msg.includes("Missing")) {
       return NextResponse.json({ error: msg }, { status: 401 });
     }
     console.error("Admin stats error:", err);

@@ -1,11 +1,9 @@
-import { collection, doc, getDoc, getDocs, orderBy, query, setDoc, where } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { auth } from "@/lib/firebase";
 import { authService } from "./auth";
 import type { OrderRecord, OrderStatus } from "@/types/order";
 import type { ServiceResult } from "./integrations";
 
 const KEY = "printora.demoOrders";
-const ORDERS_COL = "orders";
 
 function readLocal(): OrderRecord[] {
   try {
@@ -91,37 +89,29 @@ export const orderService = {
     const user = authService.getUser();
     const fees = computeFees(order);
 
-    const record: OrderRecord & {
-      userId?: string;
-      userEmail?: string;
-      itemsTotal: number;
-      platformFee: number;
-      deliveryFee: number;
-    } = {
+    const record = {
       ...order,
       ...(user ? { userId: user.id, userEmail: user.email } : {}),
       ...fees,
       demo: !user,
     };
 
-    // Save to Firestore (authenticated users only)
-    // 5-second timeout guards against Firestore not being enabled in Firebase Console
-    if (user) {
-      try {
-        await Promise.race([
-          setDoc(doc(db, ORDERS_COL, record.id), { ...record }),
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error("Firestore timeout")), 5000)
-          ),
-        ]);
+    // Attempt to persist to MongoDB via API route
+    try {
+      const res = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(record),
+      });
+      if (res.ok) {
         writeLocal([...readLocal().filter((o) => o.id !== record.id), record]);
         return { ok: true, data: record };
-      } catch (err) {
-        console.warn("Firestore write failed, falling back to local:", err);
       }
+    } catch (err) {
+      console.warn("MongoDB write failed, falling back to local:", err);
     }
 
-    // Guest / fallback: localStorage only
+    // Fallback: localStorage only
     writeLocal([...readLocal().filter((o) => o.id !== order.id), record]);
     return { ok: true, data: record };
   },
@@ -130,10 +120,13 @@ export const orderService = {
     const normalized = id.trim().toUpperCase();
     if (normalized === "SAMPLE") return { ok: true, data: sampleOrder() };
 
-    // Try Firestore first
+    // Try MongoDB via API route
     try {
-      const snap = await getDoc(doc(db, ORDERS_COL, normalized));
-      if (snap.exists()) return { ok: true, data: snap.data() as OrderRecord };
+      const res = await fetch(`/api/orders/${normalized}`);
+      if (res.ok) {
+        const json = await res.json();
+        return { ok: true, data: json.data as OrderRecord };
+      }
     } catch {}
 
     // Local fallback
@@ -141,17 +134,15 @@ export const orderService = {
   },
 
   async listRecent(): Promise<OrderRecord[]> {
-    const user = authService.getUser();
+    const user = authService.getUser() ?? (auth.currentUser ? { id: auth.currentUser.uid } : null);
     if (!user) return readLocal().slice(-5).reverse();
 
     try {
-      const q = query(
-        collection(db, ORDERS_COL),
-        where("userId", "==", user.id),
-        orderBy("createdAt", "desc"),
-      );
-      const snap = await getDocs(q);
-      if (!snap.empty) return snap.docs.map((d) => d.data() as OrderRecord);
+      const res = await fetch(`/api/orders?userId=${user.id}&limit=20`);
+      if (res.ok) {
+        const json = await res.json();
+        return (json.data as OrderRecord[]) ?? [];
+      }
     } catch {}
 
     return readLocal().slice(-5).reverse();
