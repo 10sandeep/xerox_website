@@ -10,7 +10,7 @@
  */
 import type { PaymentMethod } from "@/types/order";
 import { authService } from "./auth";
-import { API_BASE, integrations, notConfigured, type ServiceResult } from "./integrations";
+import { integrations, notConfigured, type ServiceResult } from "./integrations";
 
 const RAZORPAY_SCRIPT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
 
@@ -122,12 +122,9 @@ export const paymentService = {
     };
 
     try {
-      const createRes = await fetch(`${API_BASE}/api/payments/create-order`, {
+      const createRes = await fetch(`/api/payments/create-order`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           orderId: args.orderId,
           amountInr: args.amountInr,
@@ -182,12 +179,9 @@ export const paymentService = {
         },
         handler: async (response) => {
           try {
-            const verifyRes = await fetch(`${API_BASE}/api/payments/verify`, {
+            const verifyRes = await fetch(`/api/payments/verify`, {
               method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
+              headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
