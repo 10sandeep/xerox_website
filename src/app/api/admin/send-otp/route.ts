@@ -10,6 +10,12 @@ const ADMIN_EMAILS = (process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? "")
 
 export async function POST(req: NextRequest) {
   try {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) {
+      console.error("send-otp: RESEND_API_KEY is not set");
+      return NextResponse.json({ error: "Email service not configured (RESEND_API_KEY missing)" }, { status: 500 });
+    }
+
     const { email } = (await req.json()) as { email?: string };
     if (!email) return NextResponse.json({ error: "Email required" }, { status: 400 });
 
@@ -26,8 +32,10 @@ export async function POST(req: NextRequest) {
     await OtpModel.deleteMany({ email: normalized });
     await OtpModel.create({ email: normalized, code, expiresAt });
 
-    const resend = new Resend(process.env.RESEND_API_KEY);
-    await resend.emails.send({
+    console.log(`send-otp: sending to ${normalized}`);
+
+    const resend = new Resend(apiKey);
+    const result = await resend.emails.send({
       from: "Printora <onboarding@resend.dev>",
       to: email,
       subject: "Your Super Admin OTP – Printora",
@@ -47,9 +55,15 @@ export async function POST(req: NextRequest) {
       `,
     });
 
+    if (result.error) {
+      console.error("send-otp Resend error:", result.error);
+      return NextResponse.json({ error: result.error.message }, { status: 500 });
+    }
+
+    console.log(`send-otp: sent successfully, id=${result.data?.id}`);
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("send-otp error:", err);
-    return NextResponse.json({ error: "Failed to send OTP" }, { status: 500 });
+    return NextResponse.json({ error: (err as Error).message || "Failed to send OTP" }, { status: 500 });
   }
 }
