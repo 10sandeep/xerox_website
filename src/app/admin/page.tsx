@@ -759,45 +759,54 @@ export default function AdminPage() {
                         <span className="truncate font-mono text-sm font-semibold">{item.name}</span>
                         <div className="flex items-center gap-2 shrink-0">
                           {item.fileUrl && (
-                            <>
-                              <a
-                                href={item.fileUrl}
-                                download={item.name}
-                                className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-primary px-2.5 py-1 text-xs font-bold text-mtext hover:opacity-90"
-                              >
-                                <Printer className="size-3" />
-                                Download
-                              </a>
-                              <a
-                                href={item.fileUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-bw px-2.5 py-1 text-xs font-bold hover:bg-muted"
-                              >
-                                <ExternalLink className="size-3" />
-                                Open
-                              </a>
-                            </>
+                            <span className="text-[10px] font-semibold text-success uppercase tracking-wide">File ready</span>
                           )}
                           <span className="text-primary font-bold">₹{item.price}</span>
                         </div>
                       </div>
 
-                      {/* Inline PDF viewer — use Google Docs viewer so raw Cloudinary URLs render */}
-                      {item.fileUrl && (
-                        <div className="w-full bg-muted/20">
-                          <iframe
-                            src={`https://docs.google.com/viewer?url=${encodeURIComponent(item.fileUrl)}&embedded=true`}
-                            className="w-full border-0"
-                            style={{ height: "560px" }}
-                            title={item.name}
-                          />
+                      {/* File preview / download area */}
+                      {item.fileUrl ? (
+                        <div className="p-4">
+                          {item.kind === "image" ? (
+                            /* Image — show full preview */
+                            <img
+                              src={item.fileUrl}
+                              alt={item.name}
+                              className="max-h-96 w-full rounded-base border-2 border-border object-contain bg-muted/20"
+                            />
+                          ) : (
+                            /* PDF / DOCX / PPT — large download card */
+                            <div className="flex flex-col items-center gap-3 rounded-base border-2 border-dashed border-border bg-muted/20 py-10">
+                              <FileText className="size-14 text-primary opacity-80" />
+                              <p className="font-mono text-sm font-semibold text-center px-4 break-all">{item.name}</p>
+                              <p className="text-xs text-muted-foreground capitalize">{item.kind} document</p>
+                            </div>
+                          )}
+                          <div className="mt-3 flex gap-2">
+                            <a
+                              href={item.fileUrl}
+                              download={item.name}
+                              className="flex-1 inline-flex items-center justify-center gap-2 rounded-base border-2 border-border bg-primary py-2.5 text-sm font-bold text-mtext hover:opacity-90"
+                            >
+                              <Printer className="size-4" />
+                              Download &amp; Print
+                            </a>
+                            <a
+                              href={item.fileUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center justify-center gap-1.5 rounded-base border-2 border-border bg-bw px-4 py-2.5 text-sm font-bold hover:bg-muted"
+                            >
+                              <ExternalLink className="size-4" />
+                              Open
+                            </a>
+                          </div>
                         </div>
-                      )}
-                      {!item.fileUrl && (
+                      ) : (
                         <div className="flex items-center justify-center py-8 text-xs text-muted-foreground">
                           <FileText className="size-5 mr-2 opacity-40" />
-                          File not available (order placed before file upload was enabled)
+                          File not available — order placed before file upload was enabled
                         </div>
                       )}
 
