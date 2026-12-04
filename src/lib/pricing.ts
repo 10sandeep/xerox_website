@@ -50,7 +50,7 @@ export const rateCard = {
   } satisfies Record<PhotoSize, number>,
   photoMatteSurcharge: 2,
   delivery: {
-    baseFee: 20,
+    baseFee: 25,
     includedKm: 3,
     perKm: 6,
     maxKm: 8,
