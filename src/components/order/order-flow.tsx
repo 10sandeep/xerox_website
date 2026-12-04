@@ -111,16 +111,19 @@ export function OrderFlow() {
               const form = new FormData();
               form.append("file", f.file);
               form.append("upload_preset", uploadPreset);
-              form.append("folder", `printora-orders/${id}`);
-              // Use raw/upload for documents (PDF, DOCX, PPT)
-              const resourceType = (f.kind === "image") ? "image" : "raw";
+              // Do NOT send folder param — preset already has folder configured.
+              // Sending folder on an unsigned preset with a fixed folder causes 401.
+              const resourceType = f.kind === "image" ? "image" : "raw";
               const res = await fetch(
                 `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
                 { method: "POST", body: form },
               );
-              const json = await res.json() as { secure_url?: string; error?: { message: string } };
-              if (json.secure_url) fileUrls[f.id] = json.secure_url;
-              else console.error("Cloudinary upload error:", json.error?.message);
+              const json = await res.json() as { secure_url?: string; success?: boolean; error?: { message: string } };
+              if (json.secure_url && json.success !== false) {
+                fileUrls[f.id] = json.secure_url;
+              } else {
+                console.error("Cloudinary upload error:", json.error?.message ?? "unknown");
+              }
             } catch (err) {
               console.error("Cloudinary upload failed:", err);
             }
