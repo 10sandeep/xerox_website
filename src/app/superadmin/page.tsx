@@ -126,6 +126,10 @@ export default function SuperAdminPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [usersPage, setUsersPage] = useState(1);
+  const ORDERS_PER_PAGE = 10;
+  const USERS_PER_PAGE = 10;
 
   useEffect(() => {
     // Use Firebase's own onAuthStateChanged to wait for it to finish initialising
@@ -298,6 +302,12 @@ export default function SuperAdminPage() {
     const q = userSearch.toLowerCase();
     return u.email.toLowerCase().includes(q) || u.displayName.toLowerCase().includes(q);
   });
+
+  const totalOrderPages = Math.ceil(filteredOrders.length / ORDERS_PER_PAGE);
+  const pagedOrders = filteredOrders.slice((ordersPage - 1) * ORDERS_PER_PAGE, ordersPage * ORDERS_PER_PAGE);
+
+  const totalUserPages = Math.ceil(filteredUsers.length / USERS_PER_PAGE);
+  const pagedUsers = filteredUsers.slice((usersPage - 1) * USERS_PER_PAGE, usersPage * USERS_PER_PAGE);
 
   const activeOrdersCount =
     (stats?.byStatus.placed ?? 0) + (stats?.byStatus.accepted ?? 0) +
@@ -719,7 +729,7 @@ export default function SuperAdminPage() {
               <div className="relative w-full sm:w-72">
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input type="text" placeholder="Search ID, name, phone…" value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => { setSearchQuery(e.target.value); setOrdersPage(1); }}
                   className="w-full rounded-base border-2 border-border bg-bw pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main" />
                 {searchQuery && (
                   <button onClick={() => setSearchQuery("")} className="absolute right-2.5 top-1/2 -translate-y-1/2">
@@ -741,7 +751,7 @@ export default function SuperAdminPage() {
                 { id: "delivered", label: "Delivered", count: stats?.byStatus.delivered ?? 0 },
                 { id: "cancelled", label: "Cancelled", count: stats?.byStatus.cancelled ?? 0 },
               ].map((tab) => (
-                <button key={tab.id} onClick={() => setSelectedStatus(tab.id)}
+                <button key={tab.id} onClick={() => { setSelectedStatus(tab.id); setOrdersPage(1); }}
                   className={`flex items-center gap-1.5 rounded-full border-2 border-border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                     selectedStatus === tab.id ? "bg-main text-mtext shadow-sm" : "bg-bw text-muted-foreground hover:bg-muted"
                   }`}>
@@ -760,7 +770,7 @@ export default function SuperAdminPage() {
                 </div>
               ) : (
                 <div className="divide-y-2 divide-border">
-                  {filteredOrders.map((order) => {
+                  {pagedOrders.map((order) => {
                     const sc = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.placed;
                     const Icon = sc.icon;
                     return (
@@ -820,6 +830,39 @@ export default function SuperAdminPage() {
                       </div>
                     );
                   })}
+                </div>
+              )}
+
+              {/* Orders Pagination */}
+              {totalOrderPages > 1 && (
+                <div className="mt-4 flex items-center justify-between border-t-2 border-border pt-4">
+                  <p className="text-xs text-muted-foreground">
+                    Showing {(ordersPage - 1) * ORDERS_PER_PAGE + 1}–{Math.min(ordersPage * ORDERS_PER_PAGE, filteredOrders.length)} of {filteredOrders.length} orders
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <button onClick={() => setOrdersPage((p) => Math.max(1, p - 1))} disabled={ordersPage === 1}
+                      className="rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                      ← Prev
+                    </button>
+                    {Array.from({ length: totalOrderPages }, (_, i) => i + 1)
+                      .filter((p) => p === 1 || p === totalOrderPages || Math.abs(p - ordersPage) <= 1)
+                      .reduce<(number | "…")[]>((acc, p, idx, arr) => {
+                        if (idx > 0 && p - (arr[idx - 1] as number) > 1) acc.push("…");
+                        acc.push(p); return acc;
+                      }, [])
+                      .map((p, i) => p === "…" ? (
+                        <span key={`ellipsis-${i}`} className="px-1 text-xs text-muted-foreground">…</span>
+                      ) : (
+                        <button key={p} onClick={() => setOrdersPage(p as number)}
+                          className={`min-w-[32px] rounded-base border-2 border-border px-2 py-1.5 text-xs font-semibold cursor-pointer ${ordersPage === p ? "bg-main text-mtext" : "bg-bw hover:bg-muted"}`}>
+                          {p}
+                        </button>
+                      ))}
+                    <button onClick={() => setOrdersPage((p) => Math.min(totalOrderPages, p + 1))} disabled={ordersPage === totalOrderPages}
+                      className="rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                      Next →
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -1052,7 +1095,7 @@ export default function SuperAdminPage() {
               <div className="relative w-full sm:w-72">
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input type="text" placeholder="Search email or name…" value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
+                  onChange={(e) => { setUserSearch(e.target.value); setUsersPage(1); }}
                   className="w-full rounded-base border-2 border-border bg-bw pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main" />
               </div>
             </div>
@@ -1064,7 +1107,7 @@ export default function SuperAdminPage() {
                   <p className="mt-3 font-semibold">No users found</p>
                 </div>
               ) : (
-                filteredUsers.map((u) => (
+                pagedUsers.map((u) => (
                   <div key={u.id} className="flex flex-col gap-3 py-4 hover:bg-muted/20 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3 min-w-0">
                       {u.photoURL ? (
@@ -1106,6 +1149,39 @@ export default function SuperAdminPage() {
                 ))
               )}
             </div>
+
+            {/* Users Pagination */}
+            {totalUserPages > 1 && (
+              <div className="mt-4 flex items-center justify-between border-t-2 border-border pt-4">
+                <p className="text-xs text-muted-foreground">
+                  Showing {(usersPage - 1) * USERS_PER_PAGE + 1}–{Math.min(usersPage * USERS_PER_PAGE, filteredUsers.length)} of {filteredUsers.length} users
+                </p>
+                <div className="flex items-center gap-1">
+                  <button onClick={() => setUsersPage((p) => Math.max(1, p - 1))} disabled={usersPage === 1}
+                    className="rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                    ← Prev
+                  </button>
+                  {Array.from({ length: totalUserPages }, (_, i) => i + 1)
+                    .filter((p) => p === 1 || p === totalUserPages || Math.abs(p - usersPage) <= 1)
+                    .reduce<(number | "…")[]>((acc, p, idx, arr) => {
+                      if (idx > 0 && p - (arr[idx - 1] as number) > 1) acc.push("…");
+                      acc.push(p); return acc;
+                    }, [])
+                    .map((p, i) => p === "…" ? (
+                      <span key={`ellipsis-${i}`} className="px-1 text-xs text-muted-foreground">…</span>
+                    ) : (
+                      <button key={p} onClick={() => setUsersPage(p as number)}
+                        className={`min-w-[32px] rounded-base border-2 border-border px-2 py-1.5 text-xs font-semibold cursor-pointer ${usersPage === p ? "bg-main text-mtext" : "bg-bw hover:bg-muted"}`}>
+                        {p}
+                      </button>
+                    ))}
+                  <button onClick={() => setUsersPage((p) => Math.min(totalUserPages, p + 1))} disabled={usersPage === totalUserPages}
+                    className="rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+                    Next →
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>
