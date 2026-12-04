@@ -168,7 +168,7 @@ export default function AdminPage() {
   // Auto-refresh every 30 seconds
   useEffect(() => {
     if (!isAdmin) return;
-    const timer = setInterval(() => loadDashboard(), 30_000);
+    const timer = setInterval(() => loadDashboard(), 1_000);
     return () => clearInterval(timer);
   }, [isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
