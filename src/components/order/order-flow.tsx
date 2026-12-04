@@ -101,32 +101,20 @@ export function OrderFlow() {
       if (!createdOrder) {
         const id = generateOrderId();
 
-        // Upload files to Cloudinary and collect download URLs
+        // Upload files via server-side API route (signs request with Cloudinary secret)
         const fileUrls: Record<string, string> = {};
-        const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-        const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-        if (cloudName && uploadPreset) {
-          for (const f of order.files) {
-            try {
-              const form = new FormData();
-              form.append("file", f.file);
-              form.append("upload_preset", uploadPreset);
-              // Do NOT send folder param — preset already has folder configured.
-              // Sending folder on an unsigned preset with a fixed folder causes 401.
-              const resourceType = f.kind === "image" ? "image" : "raw";
-              const res = await fetch(
-                `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`,
-                { method: "POST", body: form },
-              );
-              const json = await res.json() as { secure_url?: string; success?: boolean; error?: { message: string } };
-              if (json.secure_url && json.success !== false) {
-                fileUrls[f.id] = json.secure_url;
-              } else {
-                console.error("Cloudinary upload error:", json.error?.message ?? "unknown");
-              }
-            } catch (err) {
-              console.error("Cloudinary upload failed:", err);
-            }
+        for (const f of order.files) {
+          try {
+            const form = new FormData();
+            form.append("file", f.file);
+            form.append("folder", `printora-orders/${id}`);
+            form.append("resource_type", f.kind === "image" ? "image" : "raw");
+            const res = await fetch("/api/upload", { method: "POST", body: form });
+            const json = await res.json() as { url?: string; error?: string };
+            if (json.url) fileUrls[f.id] = json.url;
+            else console.error("Upload error:", json.error);
+          } catch (err) {
+            console.error("Upload failed:", err);
           }
         }
 
