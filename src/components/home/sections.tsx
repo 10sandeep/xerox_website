@@ -112,9 +112,6 @@ export function Testimonials() {
     <section className="py-20 sm:py-24">
       <Container>
         <SectionHeading eyebrow="Testimonials" title="Loved by students who hate queues" tilt="right" />
-        <p className="mt-4 text-center">
-          <Badge variant="warning">Placeholder content: replace with real student reviews before launch</Badge>
-        </p>
         <div className="tilt-grid mt-12 grid gap-5 md:grid-cols-3">
           {testimonials.map((t, i) => (
             <figure key={i} data-reveal data-tilt className="flex flex-col rounded-base border-2 border-border bg-bw p-6 shadow-shadow">
