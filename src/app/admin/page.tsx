@@ -335,7 +335,7 @@ export default function AdminPage() {
       <header className="sticky top-0 z-40 border-b-2 border-border bg-bw/90 backdrop-blur-md px-4 sm:px-6">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Link href="/" className="font-heading text-xl font-bold tracking-tight">
+            <Link href="/" target="_blank" rel="noopener noreferrer" className="font-heading text-xl font-bold tracking-tight">
               Printora<span className="text-primary">.</span>
             </Link>
             <span className="rounded-base border-2 border-border bg-main px-2.5 py-0.5 text-xs font-heading uppercase text-mtext shadow-sm">
