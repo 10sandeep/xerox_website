@@ -153,6 +153,13 @@ export default function AdminPage() {
     }
   }, [isAdmin, selectedStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Auto-refresh every 30 seconds
+  useEffect(() => {
+    if (!isAdmin) return;
+    const timer = setInterval(() => loadDashboard(), 30_000);
+    return () => clearInterval(timer);
+  }, [isAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Handle Admin Login
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -600,7 +607,22 @@ export default function AdminPage() {
                       </div>
 
                       {/* Right: Actions */}
-                      <div className="flex items-center gap-2 pt-2 lg:pt-0">
+                      <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-0">
+                        {/* Download button for each file */}
+                        {order.items.filter((it) => it.fileUrl).map((it, i) => (
+                          <a
+                            key={i}
+                            href={it.fileUrl}
+                            download={it.name}
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-primary px-3 py-1.5 text-xs font-bold text-mtext hover:opacity-90 h-8"
+                            title={`Download ${it.name}`}
+                          >
+                            <Printer className="size-3" />
+                            {order.items.length > 1 ? `File ${i + 1}` : "Download"}
+                          </a>
+                        ))}
+
                         {nextAction && (
                           <Button
                             size="sm"
