@@ -26,6 +26,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/misc";
 import { authService, type UserProfile } from "@/lib/services/auth";
+import { auth } from "@/lib/firebase";
 import { adminService, type AdminStats } from "@/lib/services/admin";
 import type { OrderRecord, OrderStatus } from "@/types/order";
 
@@ -120,11 +121,22 @@ export default function AdminPage() {
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
-  // Check auth on mount
+  // Wait for Firebase Auth to initialize before reading user
   useEffect(() => {
-    const current = authService.getUser();
-    setUser(current);
-    setLoading(false);
+    const unsubscribe = auth.onAuthStateChanged((firebaseUser) => {
+      if (firebaseUser) {
+        const current = authService.getUser();
+        setUser(current ?? {
+          id: firebaseUser.uid,
+          email: firebaseUser.email ?? "",
+          fullName: firebaseUser.displayName ?? "",
+        } as UserProfile);
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
+    });
+    return () => unsubscribe();
   }, []);
 
   const isAdmin =
