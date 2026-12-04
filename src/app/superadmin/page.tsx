@@ -25,6 +25,8 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import {
   PieChart,
   Pie,
@@ -100,6 +102,15 @@ export default function SuperAdminPage() {
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
 
+  // OTP state — pendingUser is set after credentials pass, cleared after OTP verified
+  const [otpStep, setOtpStep] = useState(false);
+  const [pendingUser, setPendingUser] = useState<UserProfile | null>(null);
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+
   const [activeTab, setActiveTab] = useState<"orders" | "revenue" | "users">("orders");
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -116,13 +127,17 @@ export default function SuperAdminPage() {
   const [, startTransition] = useTransition();
 
   useEffect(() => {
-    const update = () => {
-      setUser(authService.getUser());
+    // Use Firebase's own onAuthStateChanged to wait for it to finish initialising
+    // (it may silently restore a persisted session). Once we know the state,
+    // sign out immediately — superadmin must always go through fresh login + OTP.
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      unsubscribe(); // only run once
+      if (firebaseUser) {
+        await authService.signOut();
+      }
       setLoading(false);
-    };
-    update();
-    window.addEventListener("auth-changed", update);
-    return () => window.removeEventListener("auth-changed", update);
+    });
+    return () => unsubscribe();
   }, []);
 
   const isSuperAdmin = Boolean(user && ADMIN_EMAILS.includes(user.email.toLowerCase()));
@@ -156,6 +171,25 @@ export default function SuperAdminPage() {
     if (isSuperAdmin && activeTab === "users" && users.length === 0) loadUsers();
   }, [activeTab, isSuperAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const sendOtp = async (email: string): Promise<boolean> => {
+    setIsSendingOtp(true);
+    try {
+      const res = await fetch("/api/admin/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const json = await res.json() as { ok?: boolean; error?: string };
+      if (!json.ok) { setLoginError(json.error || "Failed to send OTP"); return false; }
+      return true;
+    } catch {
+      setLoginError("Failed to send OTP. Try again.");
+      return false;
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoggingIn(true);
@@ -169,7 +203,11 @@ export default function SuperAdminPage() {
       await authService.signOut();
       return;
     }
-    setUser(res.data.user);
+    const sent = await sendOtp(email);
+    if (!sent) { await authService.signOut(); return; }
+    setPendingUser(res.data.user);
+    setPendingEmail(email);
+    setOtpStep(true);
   };
 
   const handleGoogleLogin = async () => {
@@ -184,7 +222,44 @@ export default function SuperAdminPage() {
       await authService.signOut();
       return;
     }
-    setUser(res.data.user);
+    const sent = await sendOtp(email);
+    if (!sent) { await authService.signOut(); return; }
+    setPendingUser(res.data.user);
+    setPendingEmail(email);
+    setOtpStep(true);
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsVerifyingOtp(true);
+    setOtpError(null);
+    try {
+      const res = await fetch("/api/admin/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: pendingEmail, code: otpCode }),
+      });
+      const json = await res.json() as { ok?: boolean; error?: string };
+      if (!json.ok) {
+        setOtpError(json.error || "Invalid OTP");
+        setIsVerifyingOtp(false);
+        return;
+      }
+      // OTP correct — grant access
+      setUser(pendingUser);
+      setOtpStep(false);
+      setPendingUser(null);
+    } catch {
+      setOtpError("Verification failed. Try again.");
+    } finally {
+      setIsVerifyingOtp(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setOtpError(null);
+    setOtpCode("");
+    await sendOtp(pendingEmail);
   };
 
   const handleStatusChange = async (orderId: string, nextStatus: OrderStatus) => {
@@ -231,6 +306,75 @@ export default function SuperAdminPage() {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="size-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // ── OTP SCREEN ──────────────────────────────────────────────────────────────
+  if (otpStep) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-[18px] border-2 border-border bg-bw p-6 shadow-shadow sm:p-8">
+          <div className="mb-6 flex items-center gap-2">
+            <Shield className="size-5 text-primary" />
+            <span className="rounded-base border-2 border-border bg-main px-3 py-1 text-xs font-bold uppercase tracking-wider text-mtext">
+              Super Admin
+            </span>
+          </div>
+
+          <h1 className="text-2xl font-bold font-heading">Enter OTP</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            A 6-digit code was sent to <span className="font-semibold">{pendingEmail}</span>. It expires in 10 minutes.
+          </p>
+
+          {otpError && (
+            <div className="mt-4 flex items-center gap-2 rounded-base border-2 border-border bg-destructive-soft p-3 text-sm font-medium">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>{otpError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleVerifyOtp} className="mt-6 grid gap-4">
+            <div>
+              <label className="block text-sm font-semibold mb-1" htmlFor="otp-code">One-Time Password</label>
+              <input
+                id="otp-code"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
+                placeholder="123456"
+                autoFocus
+                className="w-full rounded-base border-2 border-border bg-bw px-3 py-3 text-center text-2xl font-mono tracking-[0.5em] focus:outline-none focus:ring-2 focus:ring-main"
+              />
+            </div>
+            <Button type="submit" size="lg" className="w-full" disabled={isVerifyingOtp || otpCode.length !== 6}>
+              {isVerifyingOtp && <Loader2 className="size-4 animate-spin" />}
+              Verify & Sign In
+            </Button>
+          </form>
+
+          <div className="mt-4 flex items-center justify-between text-sm">
+            <button
+              type="button"
+              onClick={handleResendOtp}
+              disabled={isSendingOtp}
+              className="font-semibold text-primary hover:underline disabled:opacity-50"
+            >
+              {isSendingOtp ? "Sending…" : "Resend OTP"}
+            </button>
+            <button
+              type="button"
+              onClick={async () => { await authService.signOut(); setOtpStep(false); setPendingUser(null); setOtpCode(""); setOtpError(null); }}
+              className="text-muted-foreground hover:text-text hover:underline"
+            >
+              ← Back to login
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
