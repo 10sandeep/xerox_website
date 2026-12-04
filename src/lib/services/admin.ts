@@ -11,6 +11,7 @@ export interface AdminStats {
   byStatus: Record<string, number>;
   byPaymentMethod: Record<string, number>;
   byPaymentStatus: Record<string, { count: number; revenue: number }>;
+  dailyOrders: { date: string; orders: number; revenue: number }[];
   recentOrders: OrderRecord[];
 }
 

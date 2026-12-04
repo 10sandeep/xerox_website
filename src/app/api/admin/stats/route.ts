@@ -42,6 +42,19 @@ export async function GET(req: NextRequest) {
 
     const totalUsers = userIds.size;
 
+    // Last 7 days daily trend
+    const dailyOrders: { date: string; orders: number; revenue: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      dailyOrders.push({ date: d.toISOString().slice(0, 10), orders: 0, revenue: 0 });
+    }
+    for (const o of orders) {
+      const dateStr = (o.createdAt ?? "").slice(0, 10);
+      const day = dailyOrders.find((d) => d.date === dateStr);
+      if (day) { day.orders++; day.revenue += o.total ?? 0; }
+    }
+
     const recentOrders = [...orders]
       .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))
       .slice(0, 10);
@@ -57,6 +70,7 @@ export async function GET(req: NextRequest) {
         byStatus,
         byPaymentMethod,
         byPaymentStatus,
+        dailyOrders,
         recentOrders,
       },
     });
