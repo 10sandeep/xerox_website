@@ -603,7 +603,10 @@ export default function AdminPage() {
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-base font-bold font-heading">₹{order.total}</span>
+                          <span className="text-base font-bold font-heading">
+                            ₹{order.items.reduce((s, i) => s + (i.price ?? 0), 0)}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground">printing</span>
                           <span
                             className={`rounded-sm px-1.5 py-0.5 text-[10px] uppercase font-bold ${
                               order.paymentStatus === "paid"
@@ -922,8 +925,10 @@ export default function AdminPage() {
                     <span className="font-bold capitalize">{selectedOrder.paymentStatus}</span>
                   </div>
                   <div className="flex justify-between pt-2 border-t border-border font-bold text-base">
-                    <span>Total Amount:</span>
-                    <span className="text-primary font-heading">₹{selectedOrder.total}</span>
+                    <span>Printing Total:</span>
+                    <span className="text-primary font-heading">
+                      ₹{selectedOrder.items.reduce((s, i) => s + (i.price ?? 0), 0)}
+                    </span>
                   </div>
                 </div>
               </div>
