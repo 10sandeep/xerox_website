@@ -32,12 +32,15 @@ export async function POST(req: NextRequest) {
     await OtpModel.deleteMany({ email: normalized });
     await OtpModel.create({ email: normalized, code, expiresAt });
 
-    console.log(`send-otp: sending to ${normalized}`);
+    // On Resend free plan, emails can only go to the account owner's address.
+    // RESEND_TO_EMAIL overrides the recipient for this reason.
+    const toEmail = process.env.RESEND_TO_EMAIL ?? email;
+    console.log(`send-otp: sending to ${toEmail}`);
 
     const resend = new Resend(apiKey);
     const result = await resend.emails.send({
       from: "Printora <onboarding@resend.dev>",
-      to: email,
+      to: toEmail,
       subject: "Your Super Admin OTP – Printora",
       html: `
         <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px;background:#fff;">
