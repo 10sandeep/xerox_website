@@ -6,7 +6,8 @@ import { PartnerApplication } from "@/lib/models/partner-application";
 export async function GET(req: NextRequest) {
   try {
     const decoded = decodeToken(req.headers.get("authorization"));
-    if (!await isAllowedAdmin(decoded.email)) {
+    const allowed = await isAllowedAdmin(decoded.email);
+    if (!allowed) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -16,6 +17,7 @@ export async function GET(req: NextRequest) {
       status: "approved",
     }).lean();
 
+    // Superadmins (env-var based) won't have a PartnerApplication row — that's fine
     return NextResponse.json({ shopSlug: app?.shopSlug ?? null, shopName: app?.shopName ?? null });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed";

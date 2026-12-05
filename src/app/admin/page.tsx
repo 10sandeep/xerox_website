@@ -135,6 +135,9 @@ export default function AdminPage() {
   const [shopSlug, setShopSlug] = useState<string | null>(null);
   const [showQR, setShowQR] = useState(false);
 
+  // Server-verified admin access (covers MongoDB-approved partners)
+  const [serverVerified, setServerVerified] = useState<boolean | null>(null);
+
   // Dashboard states
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -150,25 +153,39 @@ export default function AdminPage() {
 
   // Wait for Firebase Auth to initialize before reading user
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged((firebaseUser) => {
+    const unsubscribe = auth.onAuthStateChanged(async (firebaseUser) => {
       if (firebaseUser) {
         const current = authService.getUser();
-        setUser(current ?? {
+        const profile = current ?? {
           id: firebaseUser.uid,
           email: firebaseUser.email ?? "",
           fullName: firebaseUser.displayName ?? "",
-        } as UserProfile);
+        } as UserProfile;
+        setUser(profile);
+
+        // Verify access server-side (checks env var AND MongoDB approved partners)
+        try {
+          const token = await firebaseUser.getIdToken();
+          const res = await fetch("/api/admin/my-shop", {
+            headers: { authorization: `Bearer ${token}` },
+          });
+          setServerVerified(res.ok);
+        } catch {
+          // Fall back to env-var check
+          setServerVerified(
+            PARTNER_EMAILS.length === 0 || PARTNER_EMAILS.includes(profile.email.toLowerCase())
+          );
+        }
       } else {
         setUser(null);
+        setServerVerified(null);
       }
       setLoading(false);
     });
     return () => unsubscribe();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const isAdmin =
-    Boolean(user) &&
-    (PARTNER_EMAILS.length === 0 || PARTNER_EMAILS.includes(user!.email.toLowerCase()));
+  const isAdmin = Boolean(user) && serverVerified === true;
 
   // Fetch dashboard data
   const loadDashboard = async () => {
@@ -344,7 +361,7 @@ export default function AdminPage() {
   const totalOrderPages = Math.ceil(filteredOrders.length / ORDERS_PER_PAGE);
   const pagedOrders = filteredOrders.slice((ordersPage - 1) * ORDERS_PER_PAGE, ordersPage * ORDERS_PER_PAGE);
 
-  if (loading) {
+  if (loading || (user && serverVerified === null)) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="size-8 animate-spin text-primary" />
