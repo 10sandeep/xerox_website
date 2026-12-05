@@ -10,6 +10,8 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileText,
   IndianRupee,
   Loader2,
@@ -124,6 +126,10 @@ export default function AdminPage() {
   const [regError, setRegError] = useState<string | null>(null);
   const [regSuccess, setRegSuccess] = useState<string | null>(null);
   const [isRegistering, setIsRegistering] = useState(false);
+
+  // Password visibility toggles
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegPassword, setShowRegPassword] = useState(false);
 
   // Shop QR
   const [shopSlug, setShopSlug] = useState<string | null>(null);
@@ -425,15 +431,26 @@ export default function AdminPage() {
                       {isSendingReset ? "Sending…" : "Forgot password?"}
                     </button>
                   </div>
-                  <input
-                    id="admin-password"
-                    type="password"
-                    required
-                    value={adminPassword}
-                    onChange={(e) => setAdminPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className={inputCls}
-                  />
+                  <div className="relative">
+                    <input
+                      id="admin-password"
+                      type={showLoginPassword ? "text" : "password"}
+                      required
+                      value={adminPassword}
+                      onChange={(e) => setAdminPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className={`${inputCls} pr-10`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPassword((s) => !s)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-text"
+                      tabIndex={-1}
+                      aria-label={showLoginPassword ? "Hide password" : "Show password"}
+                    >
+                      {showLoginPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
+                  </div>
                 </div>
 
                 <Button type="submit" size="lg" className="w-full mt-2" disabled={isLoggingIn}>
@@ -481,8 +498,55 @@ export default function AdminPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold mb-1" htmlFor="reg-password">Password *</label>
-                    <input id="reg-password" type="password" required value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="••••••••" className={inputCls} />
-                    <p className="mt-1 text-xs text-muted-foreground">Minimum 6 characters</p>
+                    <div className="relative">
+                      <input
+                        id="reg-password"
+                        type={showRegPassword ? "text" : "password"}
+                        required
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className={`${inputCls} pr-10`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegPassword((s) => !s)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-text"
+                        tabIndex={-1}
+                        aria-label={showRegPassword ? "Hide password" : "Show password"}
+                      >
+                        {showRegPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                    {/* Password strength indicator */}
+                    {regPassword.length > 0 && (() => {
+                      const len = regPassword.length;
+                      const hasUpper = /[A-Z]/.test(regPassword);
+                      const hasNum = /[0-9]/.test(regPassword);
+                      const hasSpecial = /[^A-Za-z0-9]/.test(regPassword);
+                      const score = (len >= 6 ? 1 : 0) + (len >= 10 ? 1 : 0) + (hasUpper ? 1 : 0) + (hasNum ? 1 : 0) + (hasSpecial ? 1 : 0);
+                      const levels = [
+                        { label: "Too short", color: "bg-red-400" },
+                        { label: "Weak", color: "bg-orange-400" },
+                        { label: "Fair", color: "bg-yellow-400" },
+                        { label: "Good", color: "bg-blue-400" },
+                        { label: "Strong", color: "bg-green-500" },
+                        { label: "Very strong", color: "bg-green-600" },
+                      ];
+                      const { label, color } = levels[Math.min(score, 5)];
+                      return (
+                        <div className="mt-2">
+                          <div className="flex gap-1">
+                            {[1,2,3,4,5].map((i) => (
+                              <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= score ? color : "bg-muted"}`} />
+                            ))}
+                          </div>
+                          <p className={`mt-1 text-xs font-medium ${score <= 1 ? "text-red-500" : score <= 2 ? "text-orange-500" : score <= 3 ? "text-yellow-600" : "text-green-600"}`}>
+                            {label}
+                          </p>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <Button type="submit" size="lg" className="w-full mt-2" disabled={isRegistering}>
                     {isRegistering && <Loader2 className="size-4 animate-spin" />}
