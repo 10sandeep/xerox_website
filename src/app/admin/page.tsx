@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
+import confetti from "canvas-confetti";
 import {
   AlertCircle,
   Check,
@@ -263,6 +264,15 @@ export default function AdminPage() {
       if (!res.ok) {
         setRegError(data.error || "Failed to submit application.");
       } else {
+        // Confetti burst
+        const end = Date.now() + 2500;
+        const colors = ["#6366f1", "#a5b4fc", "#fbbf24", "#34d399", "#f472b6"];
+        const frame = () => {
+          confetti({ particleCount: 6, angle: 60, spread: 55, origin: { x: 0 }, colors });
+          confetti({ particleCount: 6, angle: 120, spread: 55, origin: { x: 1 }, colors });
+          if (Date.now() < end) requestAnimationFrame(frame);
+        };
+        frame();
         setRegSuccess(
           "Account created and application submitted! You will receive access once a super-admin approves your application.",
         );
