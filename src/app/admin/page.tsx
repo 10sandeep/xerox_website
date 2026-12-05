@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { useSearchParams } from "next/navigation";
 import confetti from "canvas-confetti";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -116,10 +115,14 @@ export default function AdminPage() {
   const [loginSuccess, setLoginSuccess] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
-  const searchParams = useSearchParams();
-  const [loginTab, setLoginTab] = useState<"signin" | "register">(
-    searchParams.get("tab") === "register" ? "register" : "signin"
-  );
+  const [loginTab, setLoginTab] = useState<"signin" | "register">("signin");
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") === "register") setLoginTab("register");
+    }
+  }, []);
 
   // Partner registration form states
   const [regName, setRegName] = useState("");
