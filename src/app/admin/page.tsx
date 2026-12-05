@@ -133,6 +133,7 @@ export default function AdminPage() {
 
   // Shop QR
   const [shopSlug, setShopSlug] = useState<string | null>(null);
+  const [shopName, setShopName] = useState<string | null>(null);
   const [showQR, setShowQR] = useState(false);
 
   // Server-verified admin access (covers MongoDB-approved partners)
@@ -211,7 +212,10 @@ export default function AdminPage() {
         headers: { authorization: `Bearer ${authService.getToken()}` },
       })
         .then((r) => r.json())
-        .then((j: { shopSlug?: string }) => { if (j.shopSlug) setShopSlug(j.shopSlug); })
+        .then((j: { shopSlug?: string; shopName?: string }) => {
+          if (j.shopSlug) setShopSlug(j.shopSlug);
+          if (j.shopName) setShopName(j.shopName);
+        })
         .catch(() => {});
     }
   }, [isAdmin, selectedStatus]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -786,24 +790,107 @@ export default function AdminPage() {
                     onClick={() => {
                       const svg = document.querySelector(".shop-qr-svg") as SVGSVGElement | null;
                       if (!svg) return;
-                      const size = 400;
                       const svgData = new XMLSerializer().serializeToString(svg);
-                      const canvas = document.createElement("canvas");
-                      canvas.width = size;
-                      canvas.height = size;
-                      const ctx = canvas.getContext("2d");
-                      if (!ctx) return;
-                      const img = new Image();
-                      img.onload = () => {
+                      const qrImg = new Image();
+                      qrImg.onload = () => {
+                        const W = 800, H = 980;
+                        const canvas = document.createElement("canvas");
+                        canvas.width = W; canvas.height = H;
+                        const ctx = canvas.getContext("2d");
+                        if (!ctx) return;
+
+                        // ── Background ──
+                        ctx.fillStyle = "#0d1117";
+                        ctx.fillRect(0, 0, W, H);
+
+                        // Subtle dot-grid overlay
+                        ctx.fillStyle = "rgba(255,255,255,0.03)";
+                        for (let x = 20; x < W; x += 28) for (let y = 20; y < H; y += 28) {
+                          ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();
+                        }
+
+                        // ── Green corner brackets ──
+                        const bLen = 55, bW = 5;
+                        ctx.strokeStyle = "#22c55e"; ctx.lineWidth = bW; ctx.lineCap = "square";
+                        [[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]].forEach(([cx,cy,dx,dy]) => {
+                          ctx.beginPath(); ctx.moveTo(cx as number, (cy as number)+(dy as number)*bLen); ctx.lineTo(cx as number, cy as number); ctx.lineTo((cx as number)+(dx as number)*bLen, cy as number); ctx.stroke();
+                        });
+
+                        // ── Shop name ──
+                        const name = shopName || shopSlug || "My Shop";
+                        ctx.textAlign = "center";
                         ctx.fillStyle = "#ffffff";
-                        ctx.fillRect(0, 0, size, size);
-                        ctx.drawImage(img, 0, 0, size, size);
+                        ctx.font = `bold ${name.length > 20 ? 38 : 48}px Arial, sans-serif`;
+                        ctx.fillText(name, W / 2, 110);
+
+                        // Tagline
+                        ctx.font = "bold 17px Arial, sans-serif";
+                        ctx.fillStyle = "#22c55e";
+                        ctx.letterSpacing = "3px";
+                        ctx.fillText("PRINT  ·  DELIVER  ·  FAST", W / 2, 148);
+                        ctx.letterSpacing = "0px";
+
+                        // ── White QR card ──
+                        const qrSize = 400, pad = 28;
+                        const qrX = (W - qrSize) / 2, qrY = 180;
+                        const cardX = qrX - pad, cardY = qrY - pad;
+                        const cardW = qrSize + pad * 2, cardH = qrSize + pad * 2;
+                        const r = 24;
+                        ctx.fillStyle = "#ffffff";
+                        ctx.beginPath();
+                        ctx.moveTo(cardX + r, cardY);
+                        ctx.lineTo(cardX + cardW - r, cardY); ctx.quadraticCurveTo(cardX + cardW, cardY, cardX + cardW, cardY + r);
+                        ctx.lineTo(cardX + cardW, cardY + cardH - r); ctx.quadraticCurveTo(cardX + cardW, cardY + cardH, cardX + cardW - r, cardY + cardH);
+                        ctx.lineTo(cardX + r, cardY + cardH); ctx.quadraticCurveTo(cardX, cardY + cardH, cardX, cardY + cardH - r);
+                        ctx.lineTo(cardX, cardY + r); ctx.quadraticCurveTo(cardX, cardY, cardX + r, cardY);
+                        ctx.closePath(); ctx.fill();
+
+                        ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+
+                        // ── "Scan to Print" pill ──
+                        const pillW = 310, pillH = 58, pillR = 29;
+                        const pillX = (W - pillW) / 2, pillY = qrY + qrSize + pad + 52;
+                        ctx.fillStyle = "#1a2332";
+                        ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(pillX + pillR, pillY);
+                        ctx.lineTo(pillX + pillW - pillR, pillY); ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + pillR);
+                        ctx.lineTo(pillX + pillW, pillY + pillH - pillR); ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - pillR, pillY + pillH);
+                        ctx.lineTo(pillX + pillR, pillY + pillH); ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - pillR);
+                        ctx.lineTo(pillX, pillY + pillR); ctx.quadraticCurveTo(pillX, pillY, pillX + pillR, pillY);
+                        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+                        // "Scan to" (white) + "Print" (green)
+                        ctx.font = "bold 22px Arial, sans-serif";
+                        const scanW = ctx.measureText("Scan to ").width;
+                        const printW = ctx.measureText("Print").width;
+                        const totalTW = scanW + printW;
+                        const textStartX = W / 2 - totalTW / 2;
+                        const textY = pillY + 36;
+                        ctx.textAlign = "left";
+                        ctx.fillStyle = "#ffffff"; ctx.fillText("Scan to ", textStartX, textY);
+                        ctx.fillStyle = "#22c55e"; ctx.fillText("Print", textStartX + scanW, textY);
+
+                        // ── Divider ──
+                        const divY = H - 110;
+                        ctx.strokeStyle = "rgba(255,255,255,0.1)"; ctx.lineWidth = 1;
+                        ctx.beginPath(); ctx.moveTo(60, divY); ctx.lineTo(W - 60, divY); ctx.stroke();
+
+                        // ── Bloomstack + URL ──
+                        ctx.textAlign = "center";
+                        ctx.font = "bold 22px Arial, sans-serif";
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillText("Bloomstack", W / 2, divY + 42);
+                        ctx.font = "16px Arial, sans-serif";
+                        ctx.fillStyle = "#22c55e";
+                        ctx.fillText("www.bloomstack.in", W / 2, divY + 70);
+
                         const a = document.createElement("a");
                         a.href = canvas.toDataURL("image/png");
-                        a.download = `${shopSlug}-qr.png`;
+                        a.download = `${shopSlug || "shop"}-qr-poster.png`;
                         a.click();
                       };
-                      img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+                      qrImg.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
                     }}
                     className="inline-flex items-center gap-2 rounded-base border-2 border-border bg-primary px-5 py-2.5 text-sm font-bold text-mtext hover:opacity-90 neo-press"
                   >
