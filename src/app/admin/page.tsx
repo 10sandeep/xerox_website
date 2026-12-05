@@ -839,23 +839,26 @@ export default function AdminPage() {
                         // ══ LAYER 2: Logo — centred in the dark header area ══
                         // Header takes ~27% of height based on background design
                         const hH = Math.round(H * 0.27);
-                        const lgMaxW = 500, lgMaxH = hH - 40;
+                        const lgMaxW = W - 60, lgMaxH = hH - 52;
                         const lgRatio = logoImg.naturalWidth / (logoImg.naturalHeight || 1);
                         let lgDrawW = lgMaxW, lgDrawH = lgMaxW / lgRatio;
                         if (lgDrawH > lgMaxH) { lgDrawH = lgMaxH; lgDrawW = lgMaxH * lgRatio; }
                         const lgX = (W - lgDrawW) / 2;
-                        const lgY = (hH - lgDrawH) / 2;
+                        const lgY = 10 + (lgMaxH - lgDrawH) / 2;
                         if (logoImg.naturalWidth > 0) ctx.drawImage(logoImg, lgX, lgY, lgDrawW, lgDrawH);
 
                         // "——— Accepted Here ———"
+                        // Draw a semi-transparent dark band so text is always readable
+                        ctx.fillStyle = "rgba(0,0,0,0.38)";
+                        ctx.fillRect(0, hH - 46, W, 46);
                         ctx.textAlign = "center";
-                        ctx.font = "20px Arial, sans-serif";
-                        ctx.fillStyle = "rgba(255,255,255,0.70)";
-                        const ahY = hH - 22;
+                        ctx.font = "bold 22px Arial, sans-serif";
+                        ctx.fillStyle = "#ffffff";
+                        const ahY = hH - 14;
                         ctx.fillText("Accepted Here", W/2, ahY);
-                        ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.5;
-                        ctx.beginPath(); ctx.moveTo(W/2-180, ahY-10); ctx.lineTo(W/2-92, ahY-10); ctx.stroke();
-                        ctx.beginPath(); ctx.moveTo(W/2+92, ahY-10); ctx.lineTo(W/2+180, ahY-10); ctx.stroke();
+                        ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.5;
+                        ctx.beginPath(); ctx.moveTo(W/2-180, ahY-12); ctx.lineTo(W/2-98, ahY-12); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(W/2+98, ahY-12); ctx.lineTo(W/2+180, ahY-12); ctx.stroke();
 
                         // ══ GREEN SHOP NAME PILL ══
                         const pillY = hH + 24;
