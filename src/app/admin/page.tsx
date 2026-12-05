@@ -369,6 +369,30 @@ export default function AdminPage() {
     );
   }
 
+  // Logged in via Firebase but not an approved partner → show pending state
+  if (user && serverVerified === false) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-[18px] border-2 border-border bg-bw p-6 shadow-shadow sm:p-8 text-center">
+          <div className="mx-auto mb-4 grid size-14 place-items-center rounded-full border-2 border-yellow-200 bg-yellow-50">
+            <Clock className="size-7 text-yellow-500" />
+          </div>
+          <h2 className="text-xl font-bold font-heading">Awaiting Approval</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Your partner account (<span className="font-medium text-foreground">{user.email}</span>) has been registered but is pending super-admin approval.
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">You will be notified once access is granted. Please try again after approval.</p>
+          <button
+            onClick={async () => { await authService.signOut(); setUser(null); setServerVerified(null); }}
+            className="mt-6 flex items-center gap-2 mx-auto rounded-base border-2 border-border bg-bw px-4 py-2 text-sm font-semibold hover:bg-muted"
+          >
+            <LogOut className="size-4" /> Sign out
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // If NOT Admin, render Admin Login / Register Card
   if (!isAdmin) {
     const inputCls = "w-full rounded-base border-2 border-border bg-bw px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main";

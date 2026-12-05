@@ -39,7 +39,7 @@ export async function isAllowedAdmin(email: string | undefined): Promise<boolean
   if (!email) return false;
   const e = email.toLowerCase();
 
-  const admin = (process.env.ADMIN_EMAILS ?? "")
+  const admin = (process.env.ADMIN_EMAILS ?? process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? "")
     .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   const partner = (process.env.PARTNER_EMAILS ?? process.env.NEXT_PUBLIC_PARTNER_EMAILS ?? "")
     .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
