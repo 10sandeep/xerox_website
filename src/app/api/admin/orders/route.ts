@@ -31,7 +31,8 @@ export async function GET(req: NextRequest) {
         email: decoded.email.toLowerCase(),
         status: "approved",
       }).lean();
-      if (app?.shopSlug) filter.partnerId = app.shopSlug;
+      // Always restrict — if no shopSlug yet, partner sees nothing until they have a QR
+      filter.partnerId = app?.shopSlug ?? "__unassigned__";
     }
 
     const orders = await Order.find(filter)

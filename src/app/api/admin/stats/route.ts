@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { decodeToken, isAllowedAdmin } from "@/lib/auth-server";
 import { connectDB } from "@/lib/mongodb";
 import { Order } from "@/lib/models/order";
+import { PartnerApplication } from "@/lib/models/partner-application";
+
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS ?? process.env.NEXT_PUBLIC_ADMIN_EMAILS ?? "")
+  .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
 
 export async function GET(req: NextRequest) {
   try {
@@ -11,7 +15,19 @@ export async function GET(req: NextRequest) {
     }
 
     await connectDB();
-    const orders = await Order.find({}).lean();
+
+    // Partners only see their own shop's orders
+    const filter: Record<string, unknown> = {};
+    const isSuperAdmin = ADMIN_EMAILS.includes((decoded.email ?? "").toLowerCase());
+    if (!isSuperAdmin && decoded.email) {
+      const app = await PartnerApplication.findOne({
+        email: decoded.email.toLowerCase(),
+        status: "approved",
+      }).lean();
+      filter.partnerId = app?.shopSlug ?? "__unassigned__";
+    }
+
+    const orders = await Order.find(filter).lean();
 
     const byStatus: Record<string, number> = {};
     const byPaymentMethod: Record<string, number> = {};
