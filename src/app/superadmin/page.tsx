@@ -176,7 +176,10 @@ export default function SuperAdminPage() {
   };
 
   useEffect(() => {
-    if (isSuperAdmin) loadDashboard();
+    if (isSuperAdmin) {
+      loadDashboard();
+      loadApplications(); // load eagerly so badge shows on all tabs
+    }
   }, [isSuperAdmin, selectedStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadApplications = async () => {
