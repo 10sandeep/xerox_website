@@ -89,9 +89,18 @@ export const orderService = {
     const user = authService.getUser();
     const fees = computeFees(order);
 
+    // Pick up shop from QR scan (stored in localStorage as "printora_shop")
+    let partnerId: string | undefined;
+    try {
+      partnerId = typeof window !== "undefined"
+        ? (localStorage.getItem("printora_shop") ?? undefined)
+        : undefined;
+    } catch {}
+
     const record = {
       ...order,
       ...(user ? { userId: user.id, userEmail: user.email } : {}),
+      ...(partnerId ? { partnerId } : {}),
       ...fees,
       demo: !user,
     };

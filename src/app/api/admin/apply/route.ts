@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
-import { PartnerApplication } from "@/lib/models/partner-application";
+import { PartnerApplication, toSlug } from "@/lib/models/partner-application";
 
 export async function POST(req: NextRequest) {
   try {
@@ -26,7 +26,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await PartnerApplication.create({ name, shopName, email, phone });
+    // Generate a unique slug from shop name
+    let baseSlug = toSlug(shopName);
+    if (!baseSlug) baseSlug = toSlug(email.split("@")[0]);
+    let shopSlug = baseSlug;
+    let counter = 1;
+    while (await PartnerApplication.findOne({ shopSlug }).lean()) {
+      shopSlug = `${baseSlug}-${counter++}`;
+    }
+
+    await PartnerApplication.create({ name, shopName, shopSlug, email, phone });
 
     // Notify super admin via email
     const resendKey = process.env.RESEND_API_KEY;

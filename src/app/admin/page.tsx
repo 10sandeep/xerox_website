@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import confetti from "canvas-confetti";
+import { QRCodeSVG } from "qrcode.react";
 import {
   AlertCircle,
   Check,
@@ -124,6 +125,10 @@ export default function AdminPage() {
   const [regSuccess, setRegSuccess] = useState<string | null>(null);
   const [isRegistering, setIsRegistering] = useState(false);
 
+  // Shop QR
+  const [shopSlug, setShopSlug] = useState<string | null>(null);
+  const [showQR, setShowQR] = useState(false);
+
   // Dashboard states
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -178,6 +183,13 @@ export default function AdminPage() {
   useEffect(() => {
     if (isAdmin) {
       loadDashboard();
+      // Fetch the shop slug for QR code
+      fetch("/api/admin/my-shop", {
+        headers: { authorization: `Bearer ${authService.getToken()}` },
+      })
+        .then((r) => r.json())
+        .then((j: { shopSlug?: string }) => { if (j.shopSlug) setShopSlug(j.shopSlug); })
+        .catch(() => {});
     }
   }, [isAdmin, selectedStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -620,6 +632,73 @@ export default function AdminPage() {
             <p className="mt-1 text-xs text-muted-foreground">Registered accounts</p>
           </div>
         </div>
+
+        {/* Shop QR Code Card */}
+        {shopSlug && (
+          <div className="mt-5 rounded-[18px] border-2 border-border bg-bw p-4 sm:p-5 shadow-shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-bold font-heading text-base">Your Shop QR Code</h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Paste this outside your shop. Customers who scan it will have their orders routed directly to you.
+                </p>
+              </div>
+              <button
+                onClick={() => setShowQR((v) => !v)}
+                className="shrink-0 rounded-base border-2 border-border bg-main px-3 py-1.5 text-xs font-bold text-mtext hover:opacity-90 neo-press"
+              >
+                {showQR ? "Hide QR" : "Show QR"}
+              </button>
+            </div>
+
+            {showQR && (
+              <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+                <div className="rounded-xl border-2 border-border bg-white p-3 shadow-shadow">
+                  <QRCodeSVG
+                    value={`${typeof window !== "undefined" ? window.location.origin : "https://printora.vercel.app"}/order?shop=${shopSlug}`}
+                    size={160}
+                    bgColor="#ffffff"
+                    fgColor="#18181b"
+                    level="M"
+                    includeMargin={false}
+                    className="shop-qr-svg"
+                  />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-muted-foreground mb-1">Link</p>
+                  <code className="block break-all rounded-base border-2 border-border bg-muted px-3 py-2 text-xs">
+                    {typeof window !== "undefined" ? window.location.origin : "https://printora.vercel.app"}/order?shop={shopSlug}
+                  </code>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      onClick={() => {
+                        const url = `${window.location.origin}/order?shop=${shopSlug}`;
+                        navigator.clipboard.writeText(url).catch(() => {});
+                      }}
+                      className="rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted neo-press"
+                    >
+                      Copy Link
+                    </button>
+                    <button
+                      onClick={() => {
+                        const svg = document.querySelector(".shop-qr-svg") as SVGSVGElement | null;
+                        if (!svg) return;
+                        const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
+                        const a = document.createElement("a");
+                        a.href = URL.createObjectURL(blob);
+                        a.download = `${shopSlug}-qr.svg`;
+                        a.click();
+                      }}
+                      className="rounded-base border-2 border-border bg-primary px-3 py-1.5 text-xs font-bold text-mtext hover:opacity-90 neo-press"
+                    >
+                      Download QR
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Orders Header & Search Controls */}
         <div className="mt-8 rounded-[18px] border-2 border-border bg-bw p-4 sm:p-6 shadow-shadow">
