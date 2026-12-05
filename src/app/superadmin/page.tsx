@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import {
   AlertCircle,
+  AlertTriangle,
   Check,
   CheckCircle2,
   Clock,
@@ -19,6 +20,7 @@ import {
   RefreshCw,
   Search,
   Shield,
+  Trash2,
   Truck,
   User,
   Users,
@@ -131,6 +133,10 @@ export default function SuperAdminPage() {
   const ORDERS_PER_PAGE = 10;
   const USERS_PER_PAGE = 10;
 
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [clearLoading, setClearLoading] = useState(false);
+  const [clearResult, setClearResult] = useState<string | null>(null);
+
   // Partner applications
   const [applications, setApplications] = useState<{
     _id: string; name: string; shopName: string; email: string; phone?: string;
@@ -192,6 +198,34 @@ export default function SuperAdminPage() {
       const json = await res.json() as { data?: typeof applications };
       if (json.data) setApplications(json.data);
     } catch {}
+  };
+
+  const clearTestData = async () => {
+    setClearLoading(true);
+    setClearResult(null);
+    const token = authService.getToken();
+    try {
+      const res = await fetch("/api/admin/clear-db", {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${token}` },
+      });
+      const json = await res.json() as { ok?: boolean; deleted?: Record<string, number>; error?: string };
+      if (json.ok) {
+        const d = json.deleted ?? {};
+        setClearResult(`Deleted: ${d.orders ?? 0} orders, ${d.partnerApplications ?? 0} partner applications, ${d.userProfiles ?? 0} user profiles.`);
+        // Reload dashboard data
+        await loadDashboard();
+        setOrders([]);
+        setUsers([]);
+      } else {
+        setClearResult(`Error: ${json.error ?? "Unknown error"}`);
+      }
+    } catch (e) {
+      setClearResult(`Error: ${e instanceof Error ? e.message : "Failed"}`);
+    } finally {
+      setClearLoading(false);
+      setShowClearConfirm(false);
+    }
   };
 
   const updateApplication = async (id: string, status: "approved" | "rejected") => {
@@ -1309,7 +1343,66 @@ export default function SuperAdminPage() {
             )}
           </div>
         )}
+        {/* ── DANGER ZONE ── */}
+        <div className="mt-10 rounded-[18px] border-2 border-red-200 bg-red-50 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="size-5 text-red-600" />
+                <h3 className="font-heading text-base font-bold text-red-700">Danger Zone</h3>
+              </div>
+              <p className="mt-1 text-sm text-red-600">
+                Permanently delete all orders, partner applications and user profiles from the database. This cannot be undone.
+              </p>
+              {clearResult && (
+                <p className={`mt-2 text-xs font-medium ${clearResult.startsWith("Error") ? "text-red-700" : "text-green-700"}`}>
+                  {clearResult}
+                </p>
+              )}
+            </div>
+            <button
+              onClick={() => { setClearResult(null); setShowClearConfirm(true); }}
+              className="shrink-0 flex items-center gap-2 rounded-base border-2 border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+            >
+              <Trash2 className="size-4" />
+              Clear All Test Data
+            </button>
+          </div>
+        </div>
       </main>
+
+      {/* Clear Test Data Confirmation Modal */}
+      {showClearConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-[18px] border-2 border-red-200 bg-bw p-6 shadow-shadow">
+            <div className="flex items-center gap-3">
+              <span className="flex size-10 items-center justify-center rounded-full bg-red-100 text-red-600">
+                <AlertTriangle className="size-5" />
+              </span>
+              <h3 className="font-heading text-lg font-bold">Are you absolutely sure?</h3>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">
+              This will permanently delete <strong>all orders</strong>, <strong>all partner applications</strong>, and <strong>all saved user profiles</strong> from the database. There is no way to undo this.
+            </p>
+            <div className="mt-5 flex gap-3">
+              <button
+                onClick={() => setShowClearConfirm(false)}
+                className="flex-1 rounded-base border-2 border-border bg-bw py-2 text-sm font-semibold hover:bg-muted cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={clearTestData}
+                disabled={clearLoading}
+                className="flex-1 flex items-center justify-center gap-2 rounded-base border-2 border-red-300 bg-red-600 py-2 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+              >
+                {clearLoading ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+                {clearLoading ? "Deleting…" : "Yes, delete everything"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Order Details Modal */}
       {selectedOrder && (
