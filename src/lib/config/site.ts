@@ -8,7 +8,7 @@ export const siteConfig = {
     email: "support@printora.in",
     phone: "+91 83389 13830",
     address: "Bhubaneswar, Odisha",
-    hours: "Mon–Sat, 8:00 AM – 10:00 PM",
+    hours: "Every day, 8:30 AM – 8:00 PM",
   },
   /** Used by the legal pages. */
   legal: {
