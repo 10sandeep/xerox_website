@@ -793,97 +793,145 @@ export default function AdminPage() {
                       const svgData = new XMLSerializer().serializeToString(svg);
                       const qrImg = new Image();
                       qrImg.onload = () => {
-                        const W = 800, H = 980;
+                        const W = 800, H = 1120;
                         const canvas = document.createElement("canvas");
                         canvas.width = W; canvas.height = H;
                         const ctx = canvas.getContext("2d");
                         if (!ctx) return;
 
-                        // ── Background ──
-                        ctx.fillStyle = "#0d1117";
-                        ctx.fillRect(0, 0, W, H);
-
-                        // Subtle dot-grid overlay
-                        ctx.fillStyle = "rgba(255,255,255,0.03)";
-                        for (let x = 20; x < W; x += 28) for (let y = 20; y < H; y += 28) {
-                          ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill();
+                        // ── Helper: rounded rect ──
+                        function roundRect(x: number, y: number, w: number, h: number, r: number) {
+                          ctx!.beginPath();
+                          ctx!.moveTo(x + r, y);
+                          ctx!.lineTo(x + w - r, y); ctx!.quadraticCurveTo(x + w, y, x + w, y + r);
+                          ctx!.lineTo(x + w, y + h - r); ctx!.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+                          ctx!.lineTo(x + r, y + h); ctx!.quadraticCurveTo(x, y + h, x, y + h - r);
+                          ctx!.lineTo(x, y + r); ctx!.quadraticCurveTo(x, y, x + r, y);
+                          ctx!.closePath();
                         }
 
-                        // ── Green corner brackets ──
-                        const bLen = 55, bW = 5;
-                        ctx.strokeStyle = "#22c55e"; ctx.lineWidth = bW; ctx.lineCap = "square";
-                        [[0,0,1,1],[W,0,-1,1],[0,H,1,-1],[W,H,-1,-1]].forEach(([cx,cy,dx,dy]) => {
-                          ctx.beginPath(); ctx.moveTo(cx as number, (cy as number)+(dy as number)*bLen); ctx.lineTo(cx as number, cy as number); ctx.lineTo((cx as number)+(dx as number)*bLen, cy as number); ctx.stroke();
+                        // ── Outer card shadow / border ──
+                        ctx.shadowColor = "rgba(0,0,0,0.18)";
+                        ctx.shadowBlur = 32;
+                        ctx.shadowOffsetY = 8;
+                        roundRect(16, 16, W - 32, H - 32, 36);
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fill();
+                        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+                        // ── Gradient header (teal → blue) ──
+                        const headerH = 240;
+                        const grad = ctx.createLinearGradient(0, 0, W, headerH);
+                        grad.addColorStop(0, "#0ea5e9");   // sky-500
+                        grad.addColorStop(1, "#14b8a6");   // teal-500
+                        roundRect(16, 16, W - 32, headerH, 36);
+                        // only top corners rounded — redraw bottom as square
+                        ctx.beginPath();
+                        ctx.moveTo(16 + 36, 16);
+                        ctx.lineTo(W - 16 - 36, 16); ctx.quadraticCurveTo(W - 16, 16, W - 16, 16 + 36);
+                        ctx.lineTo(W - 16, 16 + headerH);
+                        ctx.lineTo(16, 16 + headerH);
+                        ctx.lineTo(16, 16 + 36); ctx.quadraticCurveTo(16, 16, 16 + 36, 16);
+                        ctx.closePath();
+                        ctx.fillStyle = grad;
+                        ctx.fill();
+
+                        // Subtle wave pattern on header
+                        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+                        ctx.lineWidth = 60;
+                        for (let i = 0; i < 4; i++) {
+                          ctx.beginPath();
+                          ctx.arc(W * 0.75 + i * 80, -40 + i * 30, 180 + i * 40, 0, Math.PI * 2);
+                          ctx.stroke();
+                        }
+
+                        // "bloomstack" wordmark in header
+                        ctx.textAlign = "center";
+                        ctx.fillStyle = "#ffffff";
+                        ctx.font = "bold 68px Georgia, serif";
+                        ctx.fillText("bloomstack", W / 2, 110);
+
+                        // "Accepted Here" subtitle
+                        ctx.font = "500 28px Arial, sans-serif";
+                        ctx.fillStyle = "rgba(255,255,255,0.90)";
+                        ctx.fillText("Accepted Here", W / 2, 158);
+
+                        // Thin white divider line inside header
+                        ctx.strokeStyle = "rgba(255,255,255,0.3)";
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath(); ctx.moveTo(80, 182); ctx.lineTo(W - 80, 182); ctx.stroke();
+
+                        // Shop name below divider in header
+                        const name = shopName || shopSlug || "My Shop";
+                        const nameFontSize = name.length > 22 ? 26 : name.length > 14 ? 30 : 34;
+                        ctx.font = `bold ${nameFontSize}px Arial, sans-serif`;
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillText(name, W / 2, 222);
+
+                        // ── "Scan & Print" label ──
+                        ctx.font = "500 30px Arial, sans-serif";
+                        ctx.fillStyle = "#374151";
+                        ctx.fillText("Scan & Print", W / 2, 310);
+
+                        // ── QR code card ──
+                        const qrSize = 400;
+                        const qrPad = 24;
+                        const cardW2 = qrSize + qrPad * 2;
+                        const cardH2 = qrSize + qrPad * 2;
+                        const qrCardX = (W - cardW2) / 2;
+                        const qrCardY = 330;
+
+                        // Drop shadow on QR card
+                        ctx.shadowColor = "rgba(14,165,233,0.15)";
+                        ctx.shadowBlur = 24;
+                        ctx.shadowOffsetY = 6;
+                        roundRect(qrCardX, qrCardY, cardW2, cardH2, 20);
+                        ctx.strokeStyle = "#e0f2fe";
+                        ctx.lineWidth = 3;
+                        ctx.fillStyle = "#f8fafc";
+                        ctx.fill(); ctx.stroke();
+                        ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+                        // QR image
+                        ctx.drawImage(qrImg, qrCardX + qrPad, qrCardY + qrPad, qrSize, qrSize);
+
+                        // ── Scan icon hint (small arrows around QR corners) ──
+                        const scanColor = "#0ea5e9";
+                        ctx.strokeStyle = scanColor; ctx.lineWidth = 5; ctx.lineCap = "round";
+                        const sc = 32, sm = 10;
+                        const qx = qrCardX + qrPad, qy2 = qrCardY + qrPad, qe = qx + qrSize, qb = qy2 + qrSize;
+                        [[qx-sm,qy2-sm,1,1],[qe+sm,qy2-sm,-1,1],[qx-sm,qb+sm,1,-1],[qe+sm,qb+sm,-1,-1]].forEach(([bx,by,dx,dy]) => {
+                          ctx.beginPath(); ctx.moveTo(bx as number, (by as number)+(dy as number)*sc); ctx.lineTo(bx as number, by as number); ctx.lineTo((bx as number)+(dx as number)*sc, by as number); ctx.stroke();
                         });
 
-                        // ── Shop name ──
-                        const name = shopName || shopSlug || "My Shop";
+                        // ── URL below QR ──
                         ctx.textAlign = "center";
-                        ctx.fillStyle = "#ffffff";
-                        ctx.font = `bold ${name.length > 20 ? 38 : 48}px Arial, sans-serif`;
-                        ctx.fillText(name, W / 2, 110);
-
-                        // Tagline
-                        ctx.font = "bold 17px Arial, sans-serif";
-                        ctx.fillStyle = "#22c55e";
-                        ctx.letterSpacing = "3px";
-                        ctx.fillText("PRINT  ·  DELIVER  ·  FAST", W / 2, 148);
-                        ctx.letterSpacing = "0px";
-
-                        // ── White QR card ──
-                        const qrSize = 400, pad = 28;
-                        const qrX = (W - qrSize) / 2, qrY = 180;
-                        const cardX = qrX - pad, cardY = qrY - pad;
-                        const cardW = qrSize + pad * 2, cardH = qrSize + pad * 2;
-                        const r = 24;
-                        ctx.fillStyle = "#ffffff";
-                        ctx.beginPath();
-                        ctx.moveTo(cardX + r, cardY);
-                        ctx.lineTo(cardX + cardW - r, cardY); ctx.quadraticCurveTo(cardX + cardW, cardY, cardX + cardW, cardY + r);
-                        ctx.lineTo(cardX + cardW, cardY + cardH - r); ctx.quadraticCurveTo(cardX + cardW, cardY + cardH, cardX + cardW - r, cardY + cardH);
-                        ctx.lineTo(cardX + r, cardY + cardH); ctx.quadraticCurveTo(cardX, cardY + cardH, cardX, cardY + cardH - r);
-                        ctx.lineTo(cardX, cardY + r); ctx.quadraticCurveTo(cardX, cardY, cardX + r, cardY);
-                        ctx.closePath(); ctx.fill();
-
-                        ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
-
-                        // ── "Scan to Print" pill ──
-                        const pillW = 310, pillH = 58, pillR = 29;
-                        const pillX = (W - pillW) / 2, pillY = qrY + qrSize + pad + 52;
-                        ctx.fillStyle = "#1a2332";
-                        ctx.strokeStyle = "#22c55e"; ctx.lineWidth = 2;
-                        ctx.beginPath();
-                        ctx.moveTo(pillX + pillR, pillY);
-                        ctx.lineTo(pillX + pillW - pillR, pillY); ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + pillR);
-                        ctx.lineTo(pillX + pillW, pillY + pillH - pillR); ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - pillR, pillY + pillH);
-                        ctx.lineTo(pillX + pillR, pillY + pillH); ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - pillR);
-                        ctx.lineTo(pillX, pillY + pillR); ctx.quadraticCurveTo(pillX, pillY, pillX + pillR, pillY);
-                        ctx.closePath(); ctx.fill(); ctx.stroke();
-
-                        // "Scan to" (white) + "Print" (green)
-                        ctx.font = "bold 22px Arial, sans-serif";
-                        const scanW = ctx.measureText("Scan to ").width;
-                        const printW = ctx.measureText("Print").width;
-                        const totalTW = scanW + printW;
-                        const textStartX = W / 2 - totalTW / 2;
-                        const textY = pillY + 36;
-                        ctx.textAlign = "left";
-                        ctx.fillStyle = "#ffffff"; ctx.fillText("Scan to ", textStartX, textY);
-                        ctx.fillStyle = "#22c55e"; ctx.fillText("Print", textStartX + scanW, textY);
+                        ctx.font = "500 22px monospace";
+                        ctx.fillStyle = "#6b7280";
+                        ctx.fillText("www.bloomstack.in", W / 2, qrCardY + cardH2 + 50);
 
                         // ── Divider ──
-                        const divY = H - 110;
-                        ctx.strokeStyle = "rgba(255,255,255,0.1)"; ctx.lineWidth = 1;
-                        ctx.beginPath(); ctx.moveTo(60, divY); ctx.lineTo(W - 60, divY); ctx.stroke();
+                        const divY2 = qrCardY + cardH2 + 80;
+                        ctx.strokeStyle = "#e5e7eb"; ctx.lineWidth = 1.5;
+                        ctx.beginPath(); ctx.moveTo(60, divY2); ctx.lineTo(W - 60, divY2); ctx.stroke();
 
-                        // ── Bloomstack + URL ──
-                        ctx.textAlign = "center";
-                        ctx.font = "bold 22px Arial, sans-serif";
-                        ctx.fillStyle = "#ffffff";
-                        ctx.fillText("Bloomstack", W / 2, divY + 42);
+                        // ── Bottom branding strip ──
+                        const botY = divY2 + 20;
+
+                        // Print icons row
+                        const icons = ["🖨️", "📄", "⚡"];
+                        ctx.font = "32px Arial";
+                        icons.forEach((ic, i) => {
+                          ctx.fillText(ic, W / 2 - 60 + i * 60, botY + 44);
+                        });
+
+                        ctx.font = "bold 24px Arial, sans-serif";
+                        ctx.fillStyle = "#0ea5e9";
+                        ctx.fillText("PRINT  ·  DELIVER  ·  FAST", W / 2, botY + 90);
+
                         ctx.font = "16px Arial, sans-serif";
-                        ctx.fillStyle = "#22c55e";
-                        ctx.fillText("www.bloomstack.in", W / 2, divY + 70);
+                        ctx.fillStyle = "#9ca3af";
+                        ctx.fillText("Powered by Bloomstack", W / 2, botY + 122);
 
                         const a = document.createElement("a");
                         a.href = canvas.toDataURL("image/png");
