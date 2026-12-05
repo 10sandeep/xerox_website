@@ -740,65 +740,95 @@ export default function AdminPage() {
 
         {/* Shop QR Code Card */}
         {shopSlug && (
-          <div className="mt-5 rounded-[18px] border-2 border-border bg-bw p-4 sm:p-5 shadow-shadow">
-            <div className="flex items-center justify-between">
+          <div className="mt-5 rounded-[18px] border-2 border-border bg-bw p-4 sm:p-6 shadow-shadow">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 className="font-bold font-heading text-base">Your Shop QR Code</h3>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  Paste this outside your shop. Customers who scan it will have their orders routed directly to you.
+                <h3 className="font-bold font-heading text-lg">Shop QR Code</h3>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  Generate your unique QR code and paste it outside your shop.<br />
+                  Customers who scan it will have their orders sent directly to your panel.
                 </p>
               </div>
-              <button
-                onClick={() => setShowQR((v) => !v)}
-                className="shrink-0 rounded-base border-2 border-border bg-main px-3 py-1.5 text-xs font-bold text-mtext hover:opacity-90 neo-press"
-              >
-                {showQR ? "Hide QR" : "Show QR"}
-              </button>
+              {!showQR && (
+                <button
+                  onClick={() => setShowQR(true)}
+                  className="shrink-0 inline-flex items-center gap-2 rounded-base border-2 border-border bg-primary px-5 py-2.5 text-sm font-bold text-mtext hover:opacity-90 neo-press"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                  </svg>
+                  Generate QR Code
+                </button>
+              )}
             </div>
 
             {showQR && (
-              <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-                <div className="rounded-xl border-2 border-border bg-white p-3 shadow-shadow">
-                  <QRCodeSVG
-                    value={`${typeof window !== "undefined" ? window.location.origin : "https://printora.vercel.app"}/order?shop=${shopSlug}`}
-                    size={160}
-                    bgColor="#ffffff"
-                    fgColor="#18181b"
-                    level="M"
-                    includeMargin={false}
-                    className="shop-qr-svg"
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold text-muted-foreground mb-1">Link</p>
-                  <code className="block break-all rounded-base border-2 border-border bg-muted px-3 py-2 text-xs">
-                    {typeof window !== "undefined" ? window.location.origin : "https://printora.vercel.app"}/order?shop={shopSlug}
-                  </code>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      onClick={() => {
-                        const url = `${window.location.origin}/order?shop=${shopSlug}`;
-                        navigator.clipboard.writeText(url).catch(() => {});
-                      }}
-                      className="rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted neo-press"
-                    >
-                      Copy Link
-                    </button>
-                    <button
-                      onClick={() => {
-                        const svg = document.querySelector(".shop-qr-svg") as SVGSVGElement | null;
-                        if (!svg) return;
-                        const blob = new Blob([svg.outerHTML], { type: "image/svg+xml" });
-                        const a = document.createElement("a");
-                        a.href = URL.createObjectURL(blob);
-                        a.download = `${shopSlug}-qr.svg`;
-                        a.click();
-                      }}
-                      className="rounded-base border-2 border-border bg-primary px-3 py-1.5 text-xs font-bold text-mtext hover:opacity-90 neo-press"
-                    >
-                      Download QR
-                    </button>
+              <div className="mt-6 flex flex-col items-center gap-6">
+                {/* QR Code display */}
+                <div className="flex flex-col items-center gap-3">
+                  <div className="rounded-2xl border-4 border-border bg-white p-5 shadow-shadow" id="qr-wrapper">
+                    <QRCodeSVG
+                      value={`${typeof window !== "undefined" ? window.location.origin : "https://printora.vercel.app"}/order?shop=${shopSlug}`}
+                      size={200}
+                      bgColor="#ffffff"
+                      fgColor="#18181b"
+                      level="H"
+                      includeMargin={false}
+                      className="shop-qr-svg"
+                    />
                   </div>
+                  <p className="text-xs text-muted-foreground font-medium">Scan to place an order at this shop</p>
+                </div>
+
+                {/* Actions */}
+                <div className="flex flex-wrap justify-center gap-3">
+                  <button
+                    onClick={() => {
+                      const svg = document.querySelector(".shop-qr-svg") as SVGSVGElement | null;
+                      if (!svg) return;
+                      const size = 400;
+                      const svgData = new XMLSerializer().serializeToString(svg);
+                      const canvas = document.createElement("canvas");
+                      canvas.width = size;
+                      canvas.height = size;
+                      const ctx = canvas.getContext("2d");
+                      if (!ctx) return;
+                      const img = new Image();
+                      img.onload = () => {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(0, 0, size, size);
+                        ctx.drawImage(img, 0, 0, size, size);
+                        const a = document.createElement("a");
+                        a.href = canvas.toDataURL("image/png");
+                        a.download = `${shopSlug}-qr.png`;
+                        a.click();
+                      };
+                      img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+                    }}
+                    className="inline-flex items-center gap-2 rounded-base border-2 border-border bg-primary px-5 py-2.5 text-sm font-bold text-mtext hover:opacity-90 neo-press"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    Download QR
+                  </button>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${window.location.origin}/order?shop=${shopSlug}`).catch(() => {});
+                    }}
+                    className="inline-flex items-center gap-2 rounded-base border-2 border-border bg-bw px-5 py-2.5 text-sm font-semibold hover:bg-muted neo-press"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                    Copy Link
+                  </button>
+                  <button
+                    onClick={() => setShowQR(false)}
+                    className="inline-flex items-center gap-2 rounded-base border-2 border-border bg-bw px-4 py-2.5 text-sm font-semibold text-muted-foreground hover:bg-muted neo-press"
+                  >
+                    Close
+                  </button>
                 </div>
               </div>
             )}
