@@ -819,11 +819,11 @@ export default function AdminPage() {
                         ctx.fill();
                         ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
-                        // ── Gradient header (teal → blue) ──
+                        // ── Gradient header (green → olive green) ──
                         const headerH = 240;
                         const grad = ctx.createLinearGradient(0, 0, W, headerH);
-                        grad.addColorStop(0, "#0ea5e9");   // sky-500
-                        grad.addColorStop(1, "#14b8a6");   // teal-500
+                        grad.addColorStop(0, "#16a34a");   // green-600
+                        grad.addColorStop(1, "#65a30d");   // lime/olive-600
                         roundRect(16, 16, W - 32, headerH, 36);
                         // only top corners rounded — redraw bottom as square
                         ctx.beginPath();
@@ -882,13 +882,13 @@ export default function AdminPage() {
                         const qrCardY = 330;
 
                         // Drop shadow on QR card
-                        ctx.shadowColor = "rgba(14,165,233,0.15)";
+                        ctx.shadowColor = "rgba(22,163,74,0.15)";
                         ctx.shadowBlur = 24;
                         ctx.shadowOffsetY = 6;
                         roundRect(qrCardX, qrCardY, cardW2, cardH2, 20);
-                        ctx.strokeStyle = "#e0f2fe";
+                        ctx.strokeStyle = "#bbf7d0";
                         ctx.lineWidth = 3;
-                        ctx.fillStyle = "#f8fafc";
+                        ctx.fillStyle = "#f7fef4";
                         ctx.fill(); ctx.stroke();
                         ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
@@ -896,7 +896,7 @@ export default function AdminPage() {
                         ctx.drawImage(qrImg, qrCardX + qrPad, qrCardY + qrPad, qrSize, qrSize);
 
                         // ── Scan icon hint (small arrows around QR corners) ──
-                        const scanColor = "#0ea5e9";
+                        const scanColor = "#16a34a";
                         ctx.strokeStyle = scanColor; ctx.lineWidth = 5; ctx.lineCap = "round";
                         const sc = 32, sm = 10;
                         const qx = qrCardX + qrPad, qy2 = qrCardY + qrPad, qe = qx + qrSize, qb = qy2 + qrSize;
@@ -926,7 +926,7 @@ export default function AdminPage() {
                         });
 
                         ctx.font = "bold 24px Arial, sans-serif";
-                        ctx.fillStyle = "#0ea5e9";
+                        ctx.fillStyle = "#16a34a";
                         ctx.fillText("PRINT  ·  DELIVER  ·  FAST", W / 2, botY + 90);
 
                         ctx.font = "16px Arial, sans-serif";
