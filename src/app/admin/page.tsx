@@ -798,18 +798,23 @@ export default function AdminPage() {
                       const svg = document.querySelector(".shop-qr-svg") as SVGSVGElement | null;
                       if (!svg) return;
                       const svgData = new XMLSerializer().serializeToString(svg);
+                      // Load all 3 images in parallel, draw once all ready
+                      const bgImg = new Image();
                       const logoImg = new Image();
                       const qrImg = new Image();
-                      let logoLoaded = false, qrLoaded = false;
-                      const tryDraw = () => { if (logoLoaded && qrLoaded) draw(); };
-                      logoImg.onload = () => { logoLoaded = true; tryDraw(); };
-                      logoImg.onerror = () => { logoLoaded = true; tryDraw(); }; // draw even if logo fails
-                      qrImg.onload = () => { qrLoaded = true; tryDraw(); };
-                      logoImg.crossOrigin = "anonymous";
-                      logoImg.src = "/bloomstack-logo.png";
+                      let loaded = 0;
+                      const onLoad = () => { if (++loaded === 3) draw(); };
+                      bgImg.onload = onLoad; bgImg.onerror = onLoad;
+                      logoImg.onload = onLoad; logoImg.onerror = onLoad;
+                      qrImg.onload = onLoad;
+                      bgImg.crossOrigin = "anonymous"; bgImg.src = "/bloomstack-bg.png";
+                      logoImg.crossOrigin = "anonymous"; logoImg.src = "/bloomstack-logo.png";
                       qrImg.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
                       function draw() {
-                        const W = 800, H = 1240;
+                        // Match the background image's natural aspect ratio
+                        const BG_W = bgImg.naturalWidth || 900;
+                        const BG_H = bgImg.naturalHeight || 1260;
+                        const W = 900, H = Math.round(W * BG_H / BG_W);
                         const canvas = document.createElement("canvas");
                         canvas.width = W; canvas.height = H;
                         const ctx = canvas.getContext("2d");
@@ -817,9 +822,6 @@ export default function AdminPage() {
 
                         const GREEN = "#22c55e";
                         const DARK_GREEN = "#15803d";
-                        const OLIVE = "#65a30d";
-                        // logo natural aspect (pre-measured for layout; actual draw uses naturalWidth/Height)
-                        const LGW_EST = 460, LGH_EST = 200; // estimated drawn size
 
                         // ── Helper: rounded rect path ──
                         function rr(x: number, y: number, w: number, h: number, r: number) {
@@ -831,114 +833,81 @@ export default function AdminPage() {
                           ctx!.closePath();
                         }
 
-                        // ══ WHITE CARD BACKGROUND ══
-                        ctx.fillStyle = "#f8fafc";
-                        ctx.fillRect(0, 0, W, H);
+                        // ══ LAYER 1: Background image (full bleed) ══
+                        ctx.drawImage(bgImg, 0, 0, W, H);
 
-                        // ══ DARK HEADER ══
-                        // height = logo (≈200px) + "Accepted Here" row (≈50px) + padding
-                        const hH = 18 + LGH_EST + 60;
-                        ctx.fillStyle = "#0f172a";
-                        ctx.fillRect(0, 0, W, hH);
-
-                        // Dot-grid texture on header
-                        ctx.fillStyle = "rgba(255,255,255,0.045)";
-                        for (let gx = 18; gx < W; gx += 24) for (let gy = 18; gy < hH; gy += 24) {
-                          ctx.beginPath(); ctx.arc(gx,gy,2,0,Math.PI*2); ctx.fill();
-                        }
-
-                        // Top-right angular green corner decoration
-                        ctx.fillStyle = OLIVE;
-                        ctx.beginPath(); ctx.moveTo(W,0); ctx.lineTo(W-130,0); ctx.lineTo(W,140); ctx.closePath(); ctx.fill();
-                        ctx.fillStyle = GREEN;
-                        ctx.beginPath(); ctx.moveTo(W,0); ctx.lineTo(W-80,0); ctx.lineTo(W,86); ctx.closePath(); ctx.fill();
-                        ctx.fillStyle = "#bbf7d0";
-                        ctx.beginPath(); ctx.moveTo(W,0); ctx.lineTo(W-38,0); ctx.lineTo(W,40); ctx.closePath(); ctx.fill();
-
-                        // ── Bloomstack Logo Image ──
-                        // The logo PNG has white/green content — fits the dark header
-                        const lgH = 180, lgW = lgH * (logoImg.naturalWidth / (logoImg.naturalHeight || 1));
-                        const lgX = (W - Math.min(lgW, 460)) / 2;
-                        const lgDrawW = Math.min(lgW, 460);
-                        const lgDrawH = lgDrawW * (logoImg.naturalHeight / (logoImg.naturalWidth || 1));
-                        if (logoImg.naturalWidth > 0) {
-                          ctx.drawImage(logoImg, lgX, 18, lgDrawW, lgDrawH);
-                        }
+                        // ══ LAYER 2: Logo — centred in the dark header area ══
+                        // Header takes ~27% of height based on background design
+                        const hH = Math.round(H * 0.27);
+                        const lgMaxW = 500, lgMaxH = hH - 40;
+                        const lgRatio = logoImg.naturalWidth / (logoImg.naturalHeight || 1);
+                        let lgDrawW = lgMaxW, lgDrawH = lgMaxW / lgRatio;
+                        if (lgDrawH > lgMaxH) { lgDrawH = lgMaxH; lgDrawW = lgMaxH * lgRatio; }
+                        const lgX = (W - lgDrawW) / 2;
+                        const lgY = (hH - lgDrawH) / 2;
+                        if (logoImg.naturalWidth > 0) ctx.drawImage(logoImg, lgX, lgY, lgDrawW, lgDrawH);
 
                         // "——— Accepted Here ———"
-                        const afterLogoY = 18 + lgDrawH + 10;
                         ctx.textAlign = "center";
                         ctx.font = "20px Arial, sans-serif";
-                        ctx.fillStyle = "rgba(255,255,255,0.65)";
-                        ctx.fillText("Accepted Here", W/2, afterLogoY + 24);
-                        ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1.5;
-                        ctx.beginPath(); ctx.moveTo(W/2-170, afterLogoY+14); ctx.lineTo(W/2-88, afterLogoY+14); ctx.stroke();
-                        ctx.beginPath(); ctx.moveTo(W/2+88, afterLogoY+14); ctx.lineTo(W/2+170, afterLogoY+14); ctx.stroke();
+                        ctx.fillStyle = "rgba(255,255,255,0.70)";
+                        const ahY = hH - 22;
+                        ctx.fillText("Accepted Here", W/2, ahY);
+                        ctx.strokeStyle = "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.5;
+                        ctx.beginPath(); ctx.moveTo(W/2-180, ahY-10); ctx.lineTo(W/2-92, ahY-10); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(W/2+92, ahY-10); ctx.lineTo(W/2+180, ahY-10); ctx.stroke();
 
-                        // ══ GREEN SHOP NAME PILL (below "Accepted Here") ══
-                        const pillY = afterLogoY + 40;
-                        const pillH2 = 72;
-                        const pillMx = 32;
+                        // ══ GREEN SHOP NAME PILL ══
+                        const pillY = hH + 24;
+                        const pillH2 = 74;
+                        const pillMx = 36;
                         const pillW2 = W - pillMx*2;
                         const pgr = ctx.createLinearGradient(pillMx, pillY, pillMx+pillW2, pillY);
                         pgr.addColorStop(0, DARK_GREEN); pgr.addColorStop(1, GREEN);
                         rr(pillMx, pillY, pillW2, pillH2, pillH2/2);
                         ctx.fillStyle = pgr; ctx.fill();
-
-                        // Shop icon (draw simple store shape)
-                        const ix = pillMx + 28, iy = pillY + pillH2/2;
-                        ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
-                        // Roof
-                        ctx.beginPath(); ctx.moveTo(ix-18,iy-2); ctx.lineTo(ix,iy-16); ctx.lineTo(ix+18,iy-2); ctx.closePath(); ctx.fill();
-                        // Body
-                        ctx.fillRect(ix-14,iy-2,28,18);
-                        // Door
-                        ctx.fillStyle = pgr; ctx.fillRect(ix-6,iy+4,12,12);
-
-                        // Vertical separator line
+                        // Store icon
+                        const ix = pillMx + 30, iy = pillY + pillH2/2;
+                        ctx.fillStyle = "#ffffff";
+                        ctx.beginPath(); ctx.moveTo(ix-18,iy-2); ctx.lineTo(ix,iy-18); ctx.lineTo(ix+18,iy-2); ctx.closePath(); ctx.fill();
+                        ctx.fillRect(ix-14, iy-2, 28, 20);
+                        ctx.fillStyle = pgr; ctx.fillRect(ix-6, iy+6, 12, 14);
+                        // Separator
                         ctx.strokeStyle = "rgba(255,255,255,0.4)"; ctx.lineWidth = 1.5;
-                        ctx.beginPath(); ctx.moveTo(pillMx+62,pillY+14); ctx.lineTo(pillMx+62,pillY+pillH2-14); ctx.stroke();
-
-                        // Shop name text
+                        ctx.beginPath(); ctx.moveTo(pillMx+64, pillY+14); ctx.lineTo(pillMx+64, pillY+pillH2-14); ctx.stroke();
+                        // Shop name
                         const name = shopName || shopSlug || "My Shop";
-                        const nfs = name.length > 22 ? 24 : name.length > 14 ? 28 : 32;
+                        const nfs = name.length > 22 ? 24 : name.length > 14 ? 28 : 34;
                         ctx.font = `bold ${nfs}px Arial Black, sans-serif`;
                         ctx.fillStyle = "#ffffff"; ctx.textAlign = "center";
-                        ctx.fillText(name, W/2 + 20, pillY + 46);
+                        ctx.fillText(name, W/2 + 22, pillY + 48);
 
-                        // ══ "Scan & Print" with corner brackets ══
-                        const spY = pillY + pillH2 + 42;
-                        ctx.font = "bold 38px Arial, sans-serif";
+                        // ══ "Scan & Print" with L-brackets ══
+                        const spY = pillY + pillH2 + 44;
+                        ctx.font = "bold 40px Arial, sans-serif";
                         ctx.fillStyle = "#1e293b"; ctx.textAlign = "center";
-                        ctx.fillText("Scan & Print", W/2, spY + 44);
+                        ctx.fillText("Scan & Print", W/2, spY + 46);
                         const spTW = ctx.measureText("Scan & Print").width;
-                        // Corner L-brackets around text
-                        const bL = 22, bOff = 18;
+                        const bL = 24, bOff = 20;
                         const bx1 = W/2 - spTW/2 - bOff, bx2 = W/2 + spTW/2 + bOff;
-                        const by1 = spY+10, by2 = spY+54;
-                        ctx.strokeStyle = GREEN; ctx.lineWidth = 4.5; ctx.lineCap = "square";
-                        // top-left
+                        const by1 = spY + 10, by2 = spY + 56;
+                        ctx.strokeStyle = GREEN; ctx.lineWidth = 5; ctx.lineCap = "square";
                         ctx.beginPath(); ctx.moveTo(bx1+bL,by1); ctx.lineTo(bx1,by1); ctx.lineTo(bx1,by1+bL); ctx.stroke();
-                        // top-right
                         ctx.beginPath(); ctx.moveTo(bx2-bL,by1); ctx.lineTo(bx2,by1); ctx.lineTo(bx2,by1+bL); ctx.stroke();
-                        // bottom-left
                         ctx.beginPath(); ctx.moveTo(bx1+bL,by2); ctx.lineTo(bx1,by2); ctx.lineTo(bx1,by2-bL); ctx.stroke();
-                        // bottom-right
                         ctx.beginPath(); ctx.moveTo(bx2-bL,by2); ctx.lineTo(bx2,by2); ctx.lineTo(bx2,by2-bL); ctx.stroke();
 
                         // ══ QR CODE CARD ══
-                        const qrSize = 420;
+                        const qrSize = 430;
                         const qrPad = 22;
                         const qCW = qrSize + qrPad*2, qCH = qrSize + qrPad*2;
-                        const qCX = (W-qCW)/2, qCY = spY + 80;
-                        // Card bg
-                        rr(qCX, qCY, qCW, qCH, 20);
+                        const qCX = (W - qCW)/2, qCY = spY + 82;
+                        rr(qCX, qCY, qCW, qCH, 22);
                         ctx.fillStyle = "#ffffff"; ctx.fill();
                         ctx.strokeStyle = GREEN; ctx.lineWidth = 3; ctx.stroke();
-                        // QR image
                         ctx.drawImage(qrImg, qCX+qrPad, qCY+qrPad, qrSize, qrSize);
-                        // Corner scan viewfinder brackets (outside card)
-                        const vcL = 44, vcT = 7, vcO = 16;
+                        // Viewfinder corner brackets
+                        const vcL = 46, vcT = 8, vcO = 16;
                         ctx.strokeStyle = GREEN; ctx.lineWidth = vcT; ctx.lineCap = "round";
                         ([
                           [qCX-vcO, qCY-vcO, 1, 1],
@@ -950,73 +919,47 @@ export default function AdminPage() {
                         });
 
                         // ══ URL PILL ══
-                        const urlY = qCY + qCH + 30;
-                        const uPW = 340, uPH = 48;
-                        const uPX = (W-uPW)/2;
+                        const urlY = qCY + qCH + 28;
+                        const uPW = 350, uPH = 50;
+                        const uPX = (W - uPW)/2;
                         rr(uPX, urlY, uPW, uPH, uPH/2);
-                        ctx.fillStyle = "#f0fdf4"; ctx.fill();
+                        ctx.fillStyle = "rgba(240,253,244,0.95)"; ctx.fill();
                         ctx.strokeStyle = GREEN; ctx.lineWidth = 2; ctx.stroke();
-                        // Globe circle icon
                         ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 2;
-                        ctx.beginPath(); ctx.arc(uPX+28, urlY+24, 12, 0, Math.PI*2); ctx.stroke();
-                        ctx.beginPath(); ctx.ellipse(uPX+28, urlY+24, 6, 12, 0, 0, Math.PI*2); ctx.stroke();
-                        ctx.beginPath(); ctx.moveTo(uPX+16,urlY+24); ctx.lineTo(uPX+40,urlY+24); ctx.stroke();
-                        ctx.font = "bold 20px Arial, sans-serif";
+                        ctx.beginPath(); ctx.arc(uPX+30, urlY+25, 12, 0, Math.PI*2); ctx.stroke();
+                        ctx.beginPath(); ctx.ellipse(uPX+30, urlY+25, 6, 12, 0, 0, Math.PI*2); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(uPX+18, urlY+25); ctx.lineTo(uPX+42, urlY+25); ctx.stroke();
+                        ctx.font = "bold 21px Arial, sans-serif";
                         ctx.fillStyle = "#1e293b"; ctx.textAlign = "left";
-                        ctx.fillText("www.bloomstack.in", uPX+48, urlY+32);
+                        ctx.fillText("www.bloomstack.in", uPX+52, urlY+33);
 
                         // ══ ICONS ROW ══
-                        const icY = urlY + uPH + 36;
+                        const icY = urlY + uPH + 32;
                         const colW = W/3;
-                        const icData = [
-                          { emoji: "🖨️", label: "PRINT", color: "#1e293b" },
+                        ([
+                          { emoji: "🖨️", label: "PRINT",   color: "#1e293b" },
                           { emoji: "📄", label: "DELIVER", color: "#1e293b" },
-                          { emoji: "⚡", label: "FAST", color: GREEN },
-                        ];
-                        ctx.textAlign = "center";
-                        icData.forEach((ic, i) => {
+                          { emoji: "⚡", label: "FAST",    color: GREEN },
+                        ] as {emoji:string;label:string;color:string}[]).forEach((ic, i) => {
                           const cx = colW*i + colW/2;
-                          ctx.font = "42px Arial";
-                          ctx.fillStyle = "#000";
-                          ctx.fillText(ic.emoji, cx, icY+46);
-                          ctx.font = `bold 18px Arial Black, sans-serif`;
+                          ctx.font = "44px Arial"; ctx.textAlign = "center"; ctx.fillStyle = "#000";
+                          ctx.fillText(ic.emoji, cx, icY+48);
+                          ctx.font = "bold 18px Arial Black, sans-serif";
                           ctx.fillStyle = ic.color;
-                          ctx.fillText(ic.label, cx, icY+78);
-                          // vertical divider
+                          ctx.fillText(ic.label, cx, icY+80);
                           if (i < 2) {
-                            ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
-                            ctx.beginPath(); ctx.moveTo(colW*(i+1),icY+8); ctx.lineTo(colW*(i+1),icY+84); ctx.stroke();
+                            ctx.strokeStyle = "rgba(0,0,0,0.12)"; ctx.lineWidth = 1.5;
+                            ctx.beginPath(); ctx.moveTo(colW*(i+1), icY+10); ctx.lineTo(colW*(i+1), icY+86); ctx.stroke();
                           }
                         });
 
                         // ══ FOOTER ══
-                        const ftY = icY + 100;
-                        ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5;
-                        ctx.beginPath(); ctx.moveTo(60,ftY); ctx.lineTo(W/2-120,ftY); ctx.stroke();
-                        ctx.beginPath(); ctx.moveTo(W/2+120,ftY); ctx.lineTo(W-60,ftY); ctx.stroke();
-                        ctx.font = "16px Arial, sans-serif"; ctx.fillStyle = "#94a3b8"; ctx.textAlign = "center";
+                        const ftY = icY + 106;
+                        ctx.strokeStyle = "rgba(0,0,0,0.12)"; ctx.lineWidth = 1.5;
+                        ctx.beginPath(); ctx.moveTo(70, ftY); ctx.lineTo(W/2-115, ftY); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(W/2+115, ftY); ctx.lineTo(W-70, ftY); ctx.stroke();
+                        ctx.font = "16px Arial, sans-serif"; ctx.fillStyle = "#64748b"; ctx.textAlign = "center";
                         ctx.fillText("Powered by Bloomstack", W/2, ftY+22);
-
-                        // ══ BOTTOM CORNER GREEN DECORATIONS ══
-                        // bottom-left
-                        ctx.fillStyle = OLIVE;
-                        ctx.beginPath(); ctx.moveTo(0,H); ctx.lineTo(120,H); ctx.lineTo(0,H-140); ctx.closePath(); ctx.fill();
-                        ctx.fillStyle = GREEN;
-                        ctx.beginPath(); ctx.moveTo(0,H); ctx.lineTo(78,H); ctx.lineTo(0,H-90); ctx.closePath(); ctx.fill();
-                        ctx.fillStyle = "#bbf7d0";
-                        ctx.beginPath(); ctx.moveTo(0,H); ctx.lineTo(40,H); ctx.lineTo(0,H-46); ctx.closePath(); ctx.fill();
-                        // bottom-right
-                        ctx.fillStyle = OLIVE;
-                        ctx.beginPath(); ctx.moveTo(W,H); ctx.lineTo(W-120,H); ctx.lineTo(W,H-140); ctx.closePath(); ctx.fill();
-                        ctx.fillStyle = GREEN;
-                        ctx.beginPath(); ctx.moveTo(W,H); ctx.lineTo(W-78,H); ctx.lineTo(W,H-90); ctx.closePath(); ctx.fill();
-                        ctx.fillStyle = "#bbf7d0";
-                        ctx.beginPath(); ctx.moveTo(W,H); ctx.lineTo(W-40,H); ctx.lineTo(W,H-46); ctx.closePath(); ctx.fill();
-                        // dot grid bottom-right
-                        ctx.fillStyle = "rgba(0,0,0,0.055)";
-                        for (let gx2=W-180; gx2<W-16; gx2+=18) for (let gy2=H-220; gy2<H-130; gy2+=18) {
-                          ctx.beginPath(); ctx.arc(gx2,gy2,2.5,0,Math.PI*2); ctx.fill();
-                        }
 
                         const a = document.createElement("a");
                         a.href = canvas.toDataURL("image/png");
