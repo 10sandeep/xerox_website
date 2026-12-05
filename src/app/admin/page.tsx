@@ -786,18 +786,19 @@ export default function AdminPage() {
 
                       {/* Right: Actions */}
                       <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-0">
-                        {/* Download button for each file */}
+                        {/* Open file in new tab */}
                         {order.items.filter((it) => it.fileUrl).map((it, i) => (
                           <a
                             key={i}
                             href={it.fileUrl}
-                            download={it.name}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
                             className="inline-flex items-center gap-1 rounded-base border-2 border-border bg-primary px-3 py-1.5 text-xs font-bold text-mtext hover:opacity-90 h-8"
-                            title={`Download ${it.name}`}
+                            title={`Open ${it.name}`}
                           >
                             <Printer className="size-3" />
-                            {order.items.length > 1 ? `File ${i + 1}` : "Download"}
+                            {order.items.length > 1 ? `File ${i + 1}` : "Open File"}
                           </a>
                         ))}
 
@@ -1033,11 +1034,12 @@ export default function AdminPage() {
                           <div className="mt-3 flex gap-2">
                             <a
                               href={item.fileUrl}
-                              download={item.name}
+                              target="_blank"
+                              rel="noopener noreferrer"
                               className="flex-1 inline-flex items-center justify-center gap-2 rounded-base border-2 border-border bg-primary py-2.5 text-sm font-bold text-mtext hover:opacity-90"
                             >
                               <Printer className="size-4" />
-                              Download &amp; Print
+                              Open &amp; Print
                             </a>
                             <a
                               href={item.fileUrl}
