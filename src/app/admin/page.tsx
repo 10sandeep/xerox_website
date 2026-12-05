@@ -798,8 +798,17 @@ export default function AdminPage() {
                       const svg = document.querySelector(".shop-qr-svg") as SVGSVGElement | null;
                       if (!svg) return;
                       const svgData = new XMLSerializer().serializeToString(svg);
+                      const logoImg = new Image();
                       const qrImg = new Image();
-                      qrImg.onload = () => {
+                      let logoLoaded = false, qrLoaded = false;
+                      const tryDraw = () => { if (logoLoaded && qrLoaded) draw(); };
+                      logoImg.onload = () => { logoLoaded = true; tryDraw(); };
+                      logoImg.onerror = () => { logoLoaded = true; tryDraw(); }; // draw even if logo fails
+                      qrImg.onload = () => { qrLoaded = true; tryDraw(); };
+                      logoImg.crossOrigin = "anonymous";
+                      logoImg.src = "/bloomstack-logo.png";
+                      qrImg.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+                      function draw() {
                         const W = 800, H = 1240;
                         const canvas = document.createElement("canvas");
                         canvas.width = W; canvas.height = H;
@@ -809,6 +818,8 @@ export default function AdminPage() {
                         const GREEN = "#22c55e";
                         const DARK_GREEN = "#15803d";
                         const OLIVE = "#65a30d";
+                        // logo natural aspect (pre-measured for layout; actual draw uses naturalWidth/Height)
+                        const LGW_EST = 460, LGH_EST = 200; // estimated drawn size
 
                         // ── Helper: rounded rect path ──
                         function rr(x: number, y: number, w: number, h: number, r: number) {
@@ -825,7 +836,8 @@ export default function AdminPage() {
                         ctx.fillRect(0, 0, W, H);
 
                         // ══ DARK HEADER ══
-                        const hH = 300;
+                        // height = logo (≈200px) + "Accepted Here" row (≈50px) + padding
+                        const hH = 18 + LGH_EST + 60;
                         ctx.fillStyle = "#0f172a";
                         ctx.fillRect(0, 0, W, hH);
 
@@ -843,50 +855,28 @@ export default function AdminPage() {
                         ctx.fillStyle = "#bbf7d0";
                         ctx.beginPath(); ctx.moveTo(W,0); ctx.lineTo(W-38,0); ctx.lineTo(W,40); ctx.closePath(); ctx.fill();
 
-                        // ── "B S" Logo ──
-                        const logoY = 44;
-                        // "B" block
-                        ctx.fillStyle = "#1e293b";
-                        rr(W/2 - 82, logoY, 72, 80, 10); ctx.fill();
-                        ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1.5; ctx.stroke();
-                        // Pixel-art dots inside B box
-                        ctx.fillStyle = "rgba(255,255,255,0.08)";
-                        for (let px = W/2-78; px < W/2-14; px+=10) for (let py = logoY+6; py < logoY+74; py+=10) {
-                          ctx.fillRect(px,py,7,7);
+                        // ── Bloomstack Logo Image ──
+                        // The logo PNG has white/green content — fits the dark header
+                        const lgH = 180, lgW = lgH * (logoImg.naturalWidth / (logoImg.naturalHeight || 1));
+                        const lgX = (W - Math.min(lgW, 460)) / 2;
+                        const lgDrawW = Math.min(lgW, 460);
+                        const lgDrawH = lgDrawW * (logoImg.naturalHeight / (logoImg.naturalWidth || 1));
+                        if (logoImg.naturalWidth > 0) {
+                          ctx.drawImage(logoImg, lgX, 18, lgDrawW, lgDrawH);
                         }
-                        ctx.fillStyle = "#ffffff";
-                        ctx.font = "bold 58px Arial Black, sans-serif"; ctx.textAlign = "center";
-                        ctx.fillText("B", W/2 - 46, logoY + 60);
-                        // "S" with leaf accent
-                        ctx.fillStyle = GREEN;
-                        ctx.font = "bold 58px Arial Black, sans-serif";
-                        ctx.fillText("S", W/2 + 36, logoY + 60);
-                        // small leaf dot on S
-                        ctx.fillStyle = OLIVE;
-                        ctx.beginPath(); ctx.arc(W/2+56, logoY+8, 7, 0, Math.PI*2); ctx.fill();
-                        ctx.fillStyle = GREEN;
-                        ctx.beginPath(); ctx.arc(W/2+56, logoY+8, 4, 0, Math.PI*2); ctx.fill();
-
-                        // "BLOOMSTACK" wordmark
-                        ctx.textAlign = "left";
-                        ctx.font = "bold 34px Arial Black, sans-serif";
-                        const bw = ctx.measureText("BLOOM").width;
-                        const sw = ctx.measureText("STACK").width;
-                        const startX = W/2 - (bw+sw)/2;
-                        ctx.fillStyle = "#ffffff"; ctx.fillText("BLOOM", startX, logoY+108);
-                        ctx.fillStyle = GREEN; ctx.fillText("STACK", startX+bw, logoY+108);
 
                         // "——— Accepted Here ———"
+                        const afterLogoY = 18 + lgDrawH + 10;
                         ctx.textAlign = "center";
                         ctx.font = "20px Arial, sans-serif";
                         ctx.fillStyle = "rgba(255,255,255,0.65)";
-                        ctx.fillText("Accepted Here", W/2, logoY+148);
+                        ctx.fillText("Accepted Here", W/2, afterLogoY + 24);
                         ctx.strokeStyle = "rgba(255,255,255,0.25)"; ctx.lineWidth = 1.5;
-                        ctx.beginPath(); ctx.moveTo(W/2-170,logoY+138); ctx.lineTo(W/2-88,logoY+138); ctx.stroke();
-                        ctx.beginPath(); ctx.moveTo(W/2+88,logoY+138); ctx.lineTo(W/2+170,logoY+138); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(W/2-170, afterLogoY+14); ctx.lineTo(W/2-88, afterLogoY+14); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(W/2+88, afterLogoY+14); ctx.lineTo(W/2+170, afterLogoY+14); ctx.stroke();
 
-                        // ══ GREEN SHOP NAME PILL (overlapping header bottom) ══
-                        const pillY = hH - 36;
+                        // ══ GREEN SHOP NAME PILL (below "Accepted Here") ══
+                        const pillY = afterLogoY + 40;
                         const pillH2 = 72;
                         const pillMx = 32;
                         const pillW2 = W - pillMx*2;
@@ -1032,8 +1022,7 @@ export default function AdminPage() {
                         a.href = canvas.toDataURL("image/png");
                         a.download = `${shopSlug || "shop"}-qr-poster.png`;
                         a.click();
-                      };
-                      qrImg.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+                      } // end draw()
                     }}
                     className="inline-flex items-center gap-2 rounded-base border-2 border-border bg-primary px-5 py-2.5 text-sm font-bold text-mtext hover:opacity-90 neo-press"
                   >
