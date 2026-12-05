@@ -3,6 +3,8 @@
  * Decodes Firebase ID tokens without the firebase-admin SDK
  * (no service account credentials required).
  */
+import { connectDB } from "@/lib/mongodb";
+import { PartnerApplication } from "@/lib/models/partner-application";
 
 export interface TokenPayload {
   uid: string;
@@ -32,13 +34,24 @@ export function decodeToken(authHeader: string | null): TokenPayload {
   }
 }
 
-/** Returns true if the email is in ADMIN_EMAILS or NEXT_PUBLIC_PARTNER_EMAILS. */
-export function isAllowedAdmin(email: string | undefined): boolean {
+/** Returns true if the email is a super-admin or approved partner (env var OR MongoDB). */
+export async function isAllowedAdmin(email: string | undefined): Promise<boolean> {
   if (!email) return false;
   const e = email.toLowerCase();
+
   const admin = (process.env.ADMIN_EMAILS ?? "")
     .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   const partner = (process.env.PARTNER_EMAILS ?? process.env.NEXT_PUBLIC_PARTNER_EMAILS ?? "")
     .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return admin.includes(e) || partner.includes(e);
+
+  if (admin.includes(e) || partner.includes(e)) return true;
+
+  // Also check MongoDB-approved partner applications
+  try {
+    await connectDB();
+    const app = await PartnerApplication.findOne({ email: e, status: "approved" }).lean();
+    return !!app;
+  } catch {
+    return false;
+  }
 }

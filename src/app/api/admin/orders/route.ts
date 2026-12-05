@@ -6,7 +6,7 @@ import { Order } from "@/lib/models/order";
 export async function GET(req: NextRequest) {
   try {
     const decoded = decodeToken(req.headers.get("authorization"));
-    if (!isAllowedAdmin(decoded.email)) {
+    if (!await isAllowedAdmin(decoded.email)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

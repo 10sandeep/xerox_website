@@ -108,7 +108,20 @@ export default function AdminPage() {
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [loginSuccess, setLoginSuccess] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [isSendingReset, setIsSendingReset] = useState(false);
+  const [loginTab, setLoginTab] = useState<"signin" | "register">("signin");
+
+  // Partner registration form states
+  const [regName, setRegName] = useState("");
+  const [regShopName, setRegShopName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPhone, setRegPhone] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regError, setRegError] = useState<string | null>(null);
+  const [regSuccess, setRegSuccess] = useState<string | null>(null);
+  const [isRegistering, setIsRegistering] = useState(false);
 
   // Dashboard states
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -179,6 +192,7 @@ export default function AdminPage() {
     e.preventDefault();
     setIsLoggingIn(true);
     setLoginError(null);
+    setLoginSuccess(null);
 
     const res = await authService.signInWithEmail(adminEmail, adminPassword);
     setIsLoggingIn(false);
@@ -190,12 +204,76 @@ export default function AdminPage() {
 
     const email = res.data.user.email.toLowerCase();
     if (PARTNER_EMAILS.length > 0 && !PARTNER_EMAILS.includes(email)) {
-      setLoginError("This account does not have Admin privileges.");
-      await authService.signOut();
-      return;
+      // Check server-side (approved partner apps) — just let the page re-render; isAdmin check will handle it
     }
 
     setUser(res.data.user);
+  };
+
+  const handleForgotPassword = async () => {
+    if (!adminEmail) {
+      setLoginError("Enter your email address first, then click Forgot password.");
+      return;
+    }
+    setIsSendingReset(true);
+    setLoginError(null);
+    const res = await authService.sendPasswordReset(adminEmail);
+    setIsSendingReset(false);
+    if (res.ok) {
+      setLoginSuccess(`Password reset link sent to ${adminEmail}. Check your inbox.`);
+    } else {
+      setLoginError(res.error);
+    }
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsRegistering(true);
+    setRegError(null);
+    setRegSuccess(null);
+
+    if (!regName || !regShopName || !regEmail || !regPassword) {
+      setRegError("Please fill in all required fields.");
+      setIsRegistering(false);
+      return;
+    }
+
+    // Create Firebase account
+    const signupRes = await authService.signUp({
+      fullName: regName,
+      email: regEmail,
+      phone: regPhone,
+      password: regPassword,
+    });
+
+    if (!signupRes.ok) {
+      setRegError(signupRes.error);
+      setIsRegistering(false);
+      return;
+    }
+
+    // Submit partner application to MongoDB
+    try {
+      const res = await fetch("/api/admin/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: regName, shopName: regShopName, email: regEmail, phone: regPhone }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setRegError(data.error || "Failed to submit application.");
+      } else {
+        setRegSuccess(
+          "Account created and application submitted! You will receive access once a super-admin approves your application.",
+        );
+      }
+    } catch {
+      setRegError("Failed to submit application. Please try again.");
+    }
+
+    // Sign out — they can't access the dashboard until approved
+    await authService.signOut();
+    setIsRegistering(false);
   };
 
   // Status transition handler
@@ -246,8 +324,9 @@ export default function AdminPage() {
     );
   }
 
-  // If NOT Admin, render Admin Login Card
+  // If NOT Admin, render Admin Login / Register Card
   if (!isAdmin) {
+    const inputCls = "w-full rounded-base border-2 border-border bg-bw px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main";
     return (
       <div className="flex min-h-screen items-center justify-center p-4">
         <div className="w-full max-w-md rounded-[18px] border-2 border-border bg-bw p-6 shadow-shadow sm:p-8">
@@ -260,68 +339,137 @@ export default function AdminPage() {
             </Link>
           </div>
 
-          <h1 className="text-2xl font-bold font-heading">Admin Sign In</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Sign in with administrative credentials to manage printing orders and partner workflows.
-          </p>
+          {/* Tabs */}
+          <div className="mb-6 flex gap-1 rounded-base border-2 border-border bg-muted p-1">
+            <button
+              type="button"
+              onClick={() => { setLoginTab("signin"); setLoginError(null); setLoginSuccess(null); }}
+              className={`flex-1 rounded py-1.5 text-sm font-semibold transition-colors ${loginTab === "signin" ? "bg-bw shadow-sm" : "text-muted-foreground hover:text-text"}`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => { setLoginTab("register"); setRegError(null); setRegSuccess(null); }}
+              className={`flex-1 rounded py-1.5 text-sm font-semibold transition-colors ${loginTab === "register" ? "bg-bw shadow-sm" : "text-muted-foreground hover:text-text"}`}
+            >
+              Register as Partner
+            </button>
+          </div>
 
-          {loginError && (
-            <div className="mt-4 flex items-center gap-2 rounded-base border-2 border-border bg-destructive-soft p-3 text-sm font-medium">
-              <AlertCircle className="size-4 shrink-0" />
-              <span>{loginError}</span>
-            </div>
+          {loginTab === "signin" ? (
+            <>
+              <h1 className="text-2xl font-bold font-heading">Admin Sign In</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Sign in with your partner credentials to manage orders.
+              </p>
+
+              {loginError && (
+                <div className="mt-4 flex items-center gap-2 rounded-base border-2 border-border bg-destructive-soft p-3 text-sm font-medium">
+                  <AlertCircle className="size-4 shrink-0" />
+                  <span>{loginError}</span>
+                </div>
+              )}
+              {loginSuccess && (
+                <div className="mt-4 flex items-center gap-2 rounded-base border-2 border-border bg-green-50 p-3 text-sm font-medium text-green-800">
+                  <CheckCircle2 className="size-4 shrink-0" />
+                  <span>{loginSuccess}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleLogin} className="mt-6 grid gap-4">
+                <div>
+                  <label className="block text-sm font-semibold mb-1" htmlFor="admin-email">Email</label>
+                  <input
+                    id="admin-email"
+                    type="email"
+                    required
+                    value={adminEmail}
+                    onChange={(e) => setAdminEmail(e.target.value)}
+                    placeholder="partner@example.com"
+                    className={inputCls}
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-sm font-semibold" htmlFor="admin-password">Password</label>
+                    <button
+                      type="button"
+                      disabled={isSendingReset}
+                      onClick={handleForgotPassword}
+                      className="text-[13px] font-medium text-ink hover:underline disabled:opacity-50"
+                    >
+                      {isSendingReset ? "Sending…" : "Forgot password?"}
+                    </button>
+                  </div>
+                  <input
+                    id="admin-password"
+                    type="password"
+                    required
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className={inputCls}
+                  />
+                </div>
+
+                <Button type="submit" size="lg" className="w-full mt-2" disabled={isLoggingIn}>
+                  {isLoggingIn && <Loader2 className="size-4 animate-spin" />}
+                  Sign in to Dashboard
+                </Button>
+              </form>
+            </>
+          ) : (
+            <>
+              <h1 className="text-2xl font-bold font-heading">Partner Registration</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Create an account. A super-admin will review and approve your access.
+              </p>
+
+              {regError && (
+                <div className="mt-4 flex items-center gap-2 rounded-base border-2 border-border bg-destructive-soft p-3 text-sm font-medium">
+                  <AlertCircle className="size-4 shrink-0" />
+                  <span>{regError}</span>
+                </div>
+              )}
+              {regSuccess && (
+                <div className="mt-4 rounded-base border-2 border-green-200 bg-green-50 p-3 text-sm font-medium text-green-800">
+                  {regSuccess}
+                </div>
+              )}
+
+              {!regSuccess && (
+                <form onSubmit={handleRegister} className="mt-6 grid gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold mb-1" htmlFor="reg-name">Your Name *</label>
+                    <input id="reg-name" type="text" required value={regName} onChange={(e) => setRegName(e.target.value)} placeholder="Full name" className={inputCls} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1" htmlFor="reg-shop">Shop / Business Name *</label>
+                    <input id="reg-shop" type="text" required value={regShopName} onChange={(e) => setRegShopName(e.target.value)} placeholder="Quick Print Center" className={inputCls} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1" htmlFor="reg-email">Email *</label>
+                    <input id="reg-email" type="email" required value={regEmail} onChange={(e) => setRegEmail(e.target.value)} placeholder="you@example.com" className={inputCls} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1" htmlFor="reg-phone">Phone</label>
+                    <input id="reg-phone" type="tel" value={regPhone} onChange={(e) => setRegPhone(e.target.value)} placeholder="+91 9876543210" className={inputCls} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold mb-1" htmlFor="reg-password">Password *</label>
+                    <input id="reg-password" type="password" required value={regPassword} onChange={(e) => setRegPassword(e.target.value)} placeholder="••••••••" className={inputCls} />
+                    <p className="mt-1 text-xs text-muted-foreground">Minimum 6 characters</p>
+                  </div>
+                  <Button type="submit" size="lg" className="w-full mt-2" disabled={isRegistering}>
+                    {isRegistering && <Loader2 className="size-4 animate-spin" />}
+                    Submit Application
+                  </Button>
+                </form>
+              )}
+            </>
           )}
-
-          <form onSubmit={handleLogin} className="mt-6 grid gap-4">
-            <div>
-              <label className="block text-sm font-semibold mb-1" htmlFor="admin-email">
-                Email
-              </label>
-              <input
-                id="admin-email"
-                type="email"
-                required
-                value={adminEmail}
-                onChange={(e) => setAdminEmail(e.target.value)}
-                placeholder="admin@printora.com"
-                className="w-full rounded-base border-2 border-border bg-bw px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold mb-1" htmlFor="admin-password">
-                Password
-              </label>
-              <input
-                id="admin-password"
-                type="password"
-                required
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-base border-2 border-border bg-bw px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-main"
-              />
-            </div>
-
-            <Button type="submit" size="lg" className="w-full mt-2" disabled={isLoggingIn}>
-              {isLoggingIn && <Loader2 className="size-4 animate-spin" />}
-              Sign in to Dashboard
-            </Button>
-
-            <div className="mt-4 rounded-base border-2 border-dashed border-border p-3 bg-muted/30">
-              <p className="text-xs text-muted-foreground font-medium mb-2">⚡ Quick Dev Credentials:</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setAdminEmail("admin@printora.com");
-                  setAdminPassword("admin123");
-                }}
-                className="w-full rounded-base border-2 border-border bg-bw px-2 py-1.5 text-xs font-semibold hover:bg-main/20 text-left transition-colors"
-              >
-                Auto-fill: <code className="font-mono">admin@printora.com</code> / <code className="font-mono">admin123</code>
-              </button>
-            </div>
-          </form>
         </div>
       </div>
     );

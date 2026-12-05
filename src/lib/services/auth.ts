@@ -9,6 +9,7 @@ import {
   updateProfile,
   signOut as fbSignOut,
   onAuthStateChanged,
+  sendPasswordResetEmail,
 } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
 import type { ServiceResult } from "./integrations";
@@ -159,5 +160,18 @@ export const authService = {
   async signOut(): Promise<void> {
     clearSession();
     try { await fbSignOut(auth); } catch {}
+  },
+
+  async sendPasswordReset(email: string): Promise<ServiceResult<null>> {
+    try {
+      await sendPasswordResetEmail(auth, email);
+      return { ok: true, data: null };
+    } catch (e: unknown) {
+      const err = e as { code?: string; message?: string };
+      if (err.code === "auth/user-not-found") {
+        return { ok: false, error: "No account found with this email." };
+      }
+      return { ok: false, error: err.message || "Failed to send reset email." };
+    }
   },
 };

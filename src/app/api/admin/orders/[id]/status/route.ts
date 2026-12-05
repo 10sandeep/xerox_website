@@ -8,7 +8,7 @@ const VALID_STATUSES = ["placed", "accepted", "printing", "printed", "out_for_de
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const decoded = decodeToken(req.headers.get("authorization"));
-    if (!isAllowedAdmin(decoded.email)) {
+    if (!await isAllowedAdmin(decoded.email)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

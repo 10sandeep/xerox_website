@@ -112,7 +112,7 @@ export default function SuperAdminPage() {
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isSendingOtp, setIsSendingOtp] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<"orders" | "revenue" | "users">("orders");
+  const [activeTab, setActiveTab] = useState<"orders" | "revenue" | "users" | "partners">("orders");
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
@@ -130,6 +130,13 @@ export default function SuperAdminPage() {
   const [usersPage, setUsersPage] = useState(1);
   const ORDERS_PER_PAGE = 10;
   const USERS_PER_PAGE = 10;
+
+  // Partner applications
+  const [applications, setApplications] = useState<{
+    _id: string; name: string; shopName: string; email: string; phone?: string;
+    status: "pending" | "approved" | "rejected"; createdAt: string;
+  }[]>([]);
+  const [appActionLoading, setAppActionLoading] = useState<string | null>(null);
 
   useEffect(() => {
     // Use Firebase's own onAuthStateChanged to wait for it to finish initialising
@@ -172,8 +179,41 @@ export default function SuperAdminPage() {
     if (isSuperAdmin) loadDashboard();
   }, [isSuperAdmin, selectedStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const loadApplications = async () => {
+    if (!isSuperAdmin) return;
+    const token = authService.getToken();
+    try {
+      const res = await fetch("/api/admin/applications", {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      const json = await res.json() as { data?: typeof applications };
+      if (json.data) setApplications(json.data);
+    } catch {}
+  };
+
+  const updateApplication = async (id: string, status: "approved" | "rejected") => {
+    setAppActionLoading(id);
+    const token = authService.getToken();
+    try {
+      const res = await fetch(`/api/admin/applications/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status }),
+      });
+      const json = await res.json() as { data?: { _id: string; status: string } };
+      if (json.data) {
+        setApplications((prev) => prev.map((a) => a._id === id ? { ...a, status } : a));
+      }
+    } catch {}
+    setAppActionLoading(null);
+  };
+
   useEffect(() => {
     if (isSuperAdmin && activeTab === "users" && users.length === 0) loadUsers();
+  }, [activeTab, isSuperAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (isSuperAdmin && activeTab === "partners") loadApplications();
   }, [activeTab, isSuperAdmin]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sendOtp = async (email: string): Promise<boolean> => {
@@ -695,14 +735,22 @@ export default function SuperAdminPage() {
 
         {/* Tabs */}
         <div className="mt-8 flex overflow-x-auto border-b-2 border-border gap-1 scrollbar-none">
-          {(["orders", "revenue", "users"] as const).map((tab) => (
+          {(["orders", "revenue", "users", "partners"] as const).map((tab) => (
             <button key={tab} onClick={() => setActiveTab(tab)}
               className={`shrink-0 px-4 py-2.5 text-sm font-semibold capitalize transition-colors cursor-pointer ${
                 activeTab === tab
                   ? "border-b-2 border-primary text-primary"
                   : "text-muted-foreground hover:text-text"
               }`}>
-              {tab === "users" ? "Users & Accounts" : tab === "revenue" ? "Revenue Breakdown" : "Orders"}
+              {tab === "users" ? "Users & Accounts"
+                : tab === "revenue" ? "Revenue Breakdown"
+                : tab === "partners" ? "Partner Applications"
+                : "Orders"}
+              {tab === "partners" && applications.filter((a) => a.status === "pending").length > 0 && (
+                <span className="ml-1.5 inline-flex items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {applications.filter((a) => a.status === "pending").length}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -1180,6 +1228,80 @@ export default function SuperAdminPage() {
                     Next →
                   </button>
                 </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── PARTNERS TAB ── */}
+        {activeTab === "partners" && (
+          <div className="mt-6 rounded-[18px] border-2 border-border bg-bw p-4 sm:p-6 shadow-shadow">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-xl font-bold font-heading">Partner Applications</h2>
+                <p className="text-xs text-muted-foreground">
+                  {applications.filter((a) => a.status === "pending").length} pending · {applications.length} total
+                </p>
+              </div>
+              <button onClick={loadApplications} className="rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted neo-press cursor-pointer flex items-center gap-1.5">
+                <RefreshCw className="size-3.5" /> Refresh
+              </button>
+            </div>
+
+            {applications.length === 0 ? (
+              <div className="py-12 text-center">
+                <Users className="mx-auto size-10 text-muted-foreground opacity-40" />
+                <p className="mt-3 font-semibold">No applications yet</p>
+                <p className="mt-1 text-sm text-muted-foreground">Partners register at /admin → Register as Partner tab</p>
+              </div>
+            ) : (
+              <div className="divide-y-2 divide-border">
+                {applications.map((app) => (
+                  <div key={app._id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-semibold">{app.name}</p>
+                        <span className={`rounded-base border-2 border-border px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          app.status === "approved" ? "bg-green-100 text-green-800 border-green-200"
+                          : app.status === "rejected" ? "bg-red-100 text-red-800 border-red-200"
+                          : "bg-yellow-100 text-yellow-800 border-yellow-200"
+                        }`}>
+                          {app.status}
+                        </span>
+                      </div>
+                      <p className="text-sm text-muted-foreground">{app.shopName}</p>
+                      <p className="text-xs text-muted-foreground">{app.email}{app.phone ? ` · ${app.phone}` : ""}</p>
+                      <p className="text-[11px] text-muted-foreground">Applied {new Date(app.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
+                    </div>
+
+                    {app.status === "pending" && (
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          disabled={appActionLoading === app._id}
+                          onClick={() => updateApplication(app._id, "approved")}
+                          className="flex items-center gap-1.5 rounded-base border-2 border-green-300 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800 hover:bg-green-100 disabled:opacity-50 cursor-pointer">
+                          {appActionLoading === app._id ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />}
+                          Approve
+                        </button>
+                        <button
+                          disabled={appActionLoading === app._id}
+                          onClick={() => updateApplication(app._id, "rejected")}
+                          className="flex items-center gap-1.5 rounded-base border-2 border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-800 hover:bg-red-100 disabled:opacity-50 cursor-pointer">
+                          {appActionLoading === app._id ? <Loader2 className="size-3.5 animate-spin" /> : <XCircle className="size-3.5" />}
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                    {app.status !== "pending" && (
+                      <button
+                        disabled={appActionLoading === app._id}
+                        onClick={() => updateApplication(app._id, app.status === "approved" ? "rejected" : "approved")}
+                        className="shrink-0 rounded-base border-2 border-border bg-bw px-3 py-1.5 text-xs font-semibold hover:bg-muted disabled:opacity-50 cursor-pointer">
+                        {appActionLoading === app._id ? "…" : app.status === "approved" ? "Revoke Access" : "Re-approve"}
+                      </button>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
           </div>

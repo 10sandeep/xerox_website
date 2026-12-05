@@ -31,12 +31,31 @@ export function EmailLoginForm({ onMessage }: { onMessage: (m: { variant: "error
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next") || "/order";
+  const [isSendingReset, setIsSendingReset] = useState(false);
 
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<EmailLoginValues>({ resolver: zodResolver(emailLoginSchema) });
+
+  const handleForgotPassword = async () => {
+    const email = getValues("email");
+    if (!email) {
+      onMessage({ variant: "error", text: "Enter your email address first, then click Forgot password." });
+      return;
+    }
+    setIsSendingReset(true);
+    const { authService } = await import("@/lib/services/auth");
+    const res = await authService.sendPasswordReset(email);
+    setIsSendingReset(false);
+    if (res.ok) {
+      onMessage({ variant: "success", text: `Password reset link sent to ${email}. Check your inbox.` });
+    } else {
+      onMessage({ variant: "error", text: res.error });
+    }
+  };
 
   return (
     <form
@@ -69,10 +88,11 @@ export function EmailLoginForm({ onMessage }: { onMessage: (m: { variant: "error
             Password
             <button
               type="button"
-              className="cursor-pointer text-[13px] font-medium text-ink hover:underline"
-              onClick={() => onMessage({ variant: "info", text: "Password reset will be available once sign-in is connected (Supabase Auth)." })}
+              className="cursor-pointer text-[13px] font-medium text-ink hover:underline disabled:opacity-50"
+              disabled={isSendingReset}
+              onClick={handleForgotPassword}
             >
-              Forgot password?
+              {isSendingReset ? "Sending…" : "Forgot password?"}
             </button>
           </span>
         }
