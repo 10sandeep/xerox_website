@@ -1,6 +1,6 @@
 import { OrderLink } from "@/components/auth/auth-gate";
 import Link from "next/link";
-import { ArrowRight, Quote } from "lucide-react";
+import { ArrowRight, Quote, Store, QrCode, BarChart3, Headphones } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge, Container, SectionHeading } from "@/components/ui/misc";
@@ -161,6 +161,89 @@ export function Faq() {
               </AccordionItem>
             ))}
           </Accordion>
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+export function PartnersBand() {
+  const perks = [
+    {
+      icon: QrCode,
+      title: "Your own QR code",
+      description: "Get a branded QR poster to place at your counter. Every scan goes straight to your admin panel.",
+    },
+    {
+      icon: BarChart3,
+      title: "Real-time dashboard",
+      description: "Track orders, revenue, and status updates — all in one place, updated instantly.",
+    },
+    {
+      icon: Store,
+      title: "Zero setup cost",
+      description: "Register for free. No hardware, no monthly fee. We handle the platform so you focus on printing.",
+    },
+    {
+      icon: Headphones,
+      title: "Dedicated support",
+      description: "Our team onboards you personally and stays available for any help you need.",
+    },
+  ];
+
+  return (
+    <section id="partners" className="rule-y bg-muted py-20 sm:py-28">
+      <Container>
+        <div className="grid gap-14 lg:grid-cols-2 lg:gap-20 lg:items-center">
+          {/* Left copy */}
+          <div>
+            <span className="inline-block rounded-full border-2 border-green-300 bg-green-100 px-3 py-1 text-xs font-bold uppercase tracking-widest text-green-700 dark:bg-green-900/30 dark:text-green-400">
+              For Shop Owners
+            </span>
+            <h2 className="mt-4 font-heading text-4xl leading-tight sm:text-5xl">
+              Grow your xerox shop with Bloomstack
+            </h2>
+            <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
+              Partner with us and bring your print shop online. Students and customers scan your QR, upload their files, and you receive orders directly — no calls, no confusion.
+            </p>
+            <ul className="mt-6 grid gap-3 text-sm text-muted-foreground">
+              {["No revenue cut on the first ₹10,000 of orders", "Approval within 24 hours", "Full order management from your phone"].map((pt) => (
+                <li key={pt} className="flex items-center gap-2">
+                  <span className="size-5 rounded-full bg-green-500 flex items-center justify-center shrink-0">
+                    <svg className="size-3 text-white" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                  </span>
+                  {pt}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button size="lg" asChild>
+                <Link href="/admin?tab=register">
+                  Register as Partner <ArrowRight className="size-4" />
+                </Link>
+              </Button>
+              <Button size="lg" variant="outline" asChild>
+                <Link href="/admin">Partner Login</Link>
+              </Button>
+            </div>
+          </div>
+
+          {/* Right perks grid */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {perks.map((p) => (
+              <div
+                key={p.title}
+                data-reveal
+                className="rounded-base border-2 border-border bg-bw p-5 shadow-shadow"
+              >
+                <span className="inline-flex size-10 items-center justify-center rounded-xl border-2 border-green-200 bg-green-50 text-green-600 dark:bg-green-900/20">
+                  <p.icon className="size-5" strokeWidth={1.75} />
+                </span>
+                <h3 className="mt-4 font-sans text-sm font-semibold">{p.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{p.description}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </Container>
     </section>
